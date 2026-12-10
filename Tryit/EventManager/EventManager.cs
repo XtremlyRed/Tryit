@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 
 namespace Tryit;
@@ -9,9 +9,15 @@ namespace Tryit;
 /// </summary>
 public class EventManager : IEventManager
 {
+    /// <summary>
+    /// The field that stores the async events value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly List<object> asyncEvents = new List<object>();
 
+    /// <summary>
+    /// The field that stores the sync events value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly List<object> syncEvents = new List<object>();
 
@@ -97,9 +103,15 @@ public class EventManager : IEventManager
 /// <typeparam name="T">Represents the type of event data that can be published and subscribed to within the event system.</typeparam>
 public class Event<T> : IEvent<T>
 {
+    /// <summary>
+    /// The field that stores the event maps value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly IDictionary<string, List<object>> eventMaps = new ConcurrentDictionary<string, List<object>>();
 
+    /// <summary>
+    /// The field that stores the common_channel value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private const string COMMON_CHANNEL = "{5466872F-B015-4CE0-A640-6FBE2A986B1F}";
 
@@ -196,7 +208,14 @@ public class Event<T> : IEvent<T>
             switch (ThreadPolicy)
             {
                 case EventThreadPolicy.Current:
-                    Context?.Post((_) => Subscribe(parameter), null);
+                    if (Context is null)
+                    {
+                        Subscribe(parameter);
+                    }
+                    else
+                    {
+                        Context.Post((_) => Subscribe(parameter), null);
+                    }
                     break;
                 case EventThreadPolicy.PublishThread:
                     Subscribe(parameter);
@@ -215,9 +234,15 @@ public class Event<T> : IEvent<T>
 /// <typeparam name="T">Represents the type of event data that will be published and subscribed to.</typeparam>
 public class AsyncEvent<T> : IAsyncEvent<T>
 {
+    /// <summary>
+    /// The field that stores the event maps value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly IDictionary<string, List<object>> eventMaps = new ConcurrentDictionary<string, List<object>>();
 
+    /// <summary>
+    /// The field that stores the common_channel value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private const string COMMON_CHANNEL = "{34ED5A8B-F218-45D9-8E4A-EE60EC5563AD}";
 
@@ -316,7 +341,27 @@ public class AsyncEvent<T> : IAsyncEvent<T>
             switch (ThreadPolicy)
             {
                 case EventThreadPolicy.Current:
-                    Context?.Post(async (_) => await Subscribe(parameter), null);
+                    if (Context is null)
+                    {
+                        await Subscribe(parameter);
+                    }
+                    else
+                    {
+                        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                        Context.Post(async _ =>
+                        {
+                            try
+                            {
+                                await Subscribe(parameter);
+                                completion.TrySetResult(true);
+                            }
+                            catch (Exception exception)
+                            {
+                                completion.TrySetException(exception);
+                            }
+                        }, null);
+                        await completion.Task;
+                    }
                     break;
                 case EventThreadPolicy.PublishThread:
                     await Subscribe(parameter);
@@ -335,9 +380,15 @@ public class AsyncEvent<T> : IAsyncEvent<T>
 /// </summary>
 public class Unsubscrible : IUnsubscrible
 {
+    /// <summary>
+    /// The field that stores the event maps value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private List<object> eventMaps;
 
+    /// <summary>
+    /// The field that stores the event value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private object @event;
 

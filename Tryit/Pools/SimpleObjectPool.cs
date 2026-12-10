@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Text;
 using Tryit.Internals;
 
@@ -135,6 +135,11 @@ public abstract class SimpleObjectPool<T>
         /// </exception>
         public override TItem Rent()
         {
+            if (maxPoolSize < 0)
+            {
+                throw new InvalidOperationException($"The pool has exceeded its maximum size of {maxPoolSize} items.");
+            }
+
             TItem? item = default;
 
             bool found = false;
@@ -192,6 +197,11 @@ public abstract class SimpleObjectPool<T>
         /// </remarks>
         public override void Return(TItem item)
         {
+            if (item is null)
+            {
+                throw new ArgumentNullException(nameof(item));
+            }
+
             if (item is not TTarget)
             {
                 return;
@@ -275,11 +285,24 @@ public abstract class SimpleObjectPool<T>
         }
     }
 
+    /// <summary>
+    /// Represents the string builder default simple object pool class used by the Tryit library.
+    /// </summary>
+    /// <remarks>
+    /// This type encapsulates related behavior and state for string builder default simple object pool. Callers should use the public members documented on this type rather than implementation details.
+    /// </remarks>
     internal class StringBuilderDefaultSimpleObjectPool : DefaultSimpleObjectPool<IStringBuilder, StringBuilderAdapter>
     {
+        /// <summary>
+        /// Initializes a new instance of the StringBuilderDefaultSimpleObjectPool class.
+        /// </summary>
         internal StringBuilderDefaultSimpleObjectPool()
             : base(() => new StringBuilderAdapter(), x => x.Clear(), ushort.MaxValue) { }
 
+        /// <summary>
+        /// Executes the rent operation.
+        /// </summary>
+        /// <returns>The result produced by the rent operation.</returns>
         public override IStringBuilder Rent()
         {
             if (base.Rent() is not StringBuilderAdapter adapter)

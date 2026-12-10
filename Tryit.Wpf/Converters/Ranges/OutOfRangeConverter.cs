@@ -38,16 +38,12 @@ public class OutOfRangeConverter : TrueFalseConverter<object>
         {
             var dValue = System.Convert.ToDouble(value);
 
-            if (IncludeEquals && dValue.CompareTo(MinValue) <= 0 && MaxValue.CompareTo(dValue) >= 0)
+            if (IncludeEquals)
             {
-                return True;
-            }
-            else if (dValue.CompareTo(MinValue) < 0 && MaxValue.CompareTo(dValue) > 0)
-            {
-                return True;
+                return dValue < MinValue || dValue > MaxValue ? True : False;
             }
 
-            return False;
+            return dValue <= MinValue || dValue >= MaxValue ? True : False;
         }
 
         throw new ArgumentException("invalid number type");

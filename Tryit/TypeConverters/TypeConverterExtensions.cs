@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Data;
@@ -126,8 +126,17 @@ public static class TypeConverterExtensions
     /// <typeparam name="TTo">Represents the target type that the source type is converted to.</typeparam>
     private class CustomTypeConverter<TFrom, TTo> : TypeConverter
     {
+        /// <summary>
+        /// The field that stores the converter value.
+        /// </summary>
         Func<TFrom, TTo> converter;
+        /// <summary>
+        /// A static field that stores the from type value.
+        /// </summary>
         static Type FromType = typeof(TFrom);
+        /// <summary>
+        /// A static field that stores the to type value.
+        /// </summary>
         static Type ToType = typeof(TTo);
 
         /// <summary>

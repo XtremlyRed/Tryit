@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Text;
@@ -16,6 +16,9 @@ namespace Tryit.Internals;
 /// </remarks>
 class StringBuilderAdapter : IStringBuilder
 {
+    /// <summary>
+    /// The field that stores the pool value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     internal SimpleObjectPool<IStringBuilder>? pool;
 
@@ -591,6 +594,9 @@ class StringBuilderAdapter : IStringBuilder
     /// <returns>A string containing all characters in the underlying builder.</returns>
     public override string ToString() => stringBuilder.ToString();
 
+    /// <summary>
+    /// Executes the dispose operation.
+    /// </summary>
     void IDisposable.Dispose()
     {
         Interlocked.Exchange(ref pool, null)?.Return(this);

@@ -93,6 +93,11 @@ public abstract class CompareConverter : TrueFalseConverter<IComparable>
     /// <returns>A boolean indicating whether the comparison condition is met.</returns>
     public static bool Match(IComparable? value, IComparable? comparer, CompareMode? compareMode)
     {
+        if (value is null || comparer is null)
+        {
+            return false;
+        }
+
         return compareMode switch
         {
             CompareMode.Equal => value!.CompareTo(comparer) == 0,

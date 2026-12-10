@@ -1,4 +1,3 @@
-﻿using System;
 using System.ComponentModel;
 using System.Diagnostics;
 
@@ -260,6 +259,9 @@ public readonly struct Folder : IEquatable<object>, IEquatable<Folder>
         this.folder = folder;
     }
 
+    /// <summary>
+    /// The field that stores the folder value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly string folder;
 
@@ -308,9 +310,9 @@ public readonly struct Folder : IEquatable<object>, IEquatable<Folder>
     {
         if (AutoCreateFolder)
         {
-            if (Directory.Exists(folder) == false)
+            if (Directory.Exists(folder.folder) == false)
             {
-                Directory.CreateDirectory(folder);
+                Directory.CreateDirectory(folder.folder);
             }
         }
         return folder.folder;

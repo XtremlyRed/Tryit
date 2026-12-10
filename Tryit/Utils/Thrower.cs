@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -13,8 +13,17 @@ namespace Tryit;
 /// </summary>
 public static class Thrower
 {
+    /// <summary>
+    /// The field that stores the null message value.
+    /// </summary>
     const string nullMessage = "{0}:{1} is null in file {1} at line {2}.";
+    /// <summary>
+    /// The field that stores the null or white space message value.
+    /// </summary>
     const string NullOrWhiteSpaceMessage = "{0} is null or empty in file {1} at line {2}.";
+    /// <summary>
+    /// The field that stores the null oe empty message value.
+    /// </summary>
     const string nullOeEmptyMessage = "{0} is null or empty in file {1} at line {2}.";
 
     /// <summary>

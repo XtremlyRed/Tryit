@@ -7,6 +7,7 @@ using Tryit;
 namespace TryitTest;
 
 [TestClass]
+[DoNotParallelize]
 public class SynchronizationContextExtensionsTests
 {
     private sealed class TestSynchronizationContext : SynchronizationContext, IDisposable
@@ -14,6 +15,7 @@ public class SynchronizationContextExtensionsTests
         private readonly BlockingCollection<(SendOrPostCallback Callback, object? State)> _queue = new();
         private readonly Thread _thread;
         private readonly ManualResetEventSlim _started = new(false);
+        private volatile bool _disposed;
 
         public int ContextThreadId { get; private set; }
 
@@ -29,19 +31,39 @@ public class SynchronizationContextExtensionsTests
             ContextThreadId = Thread.CurrentThread.ManagedThreadId;
             _started.Set();
 
-            foreach (var work in _queue.GetConsumingEnumerable())
+            try
             {
-                work.Callback(work.State);
+                foreach (var work in _queue.GetConsumingEnumerable())
+                {
+                    work.Callback(work.State);
+                }
+            }
+            catch (ObjectDisposedException)
+            {
+                // The context may be disposed while a callback is unwinding.
             }
         }
 
         public override void Post(SendOrPostCallback d, object? state)
         {
-            _queue.Add((d, state));
+            if (_disposed)
+            {
+                return;
+            }
+
+            try
+            {
+                _queue.Add((d, state));
+            }
+            catch (InvalidOperationException)
+            {
+                // The context was completed concurrently with posting.
+            }
         }
 
         public void Dispose()
         {
+            _disposed = true;
             _queue.CompleteAdding();
             _thread.Join(TimeSpan.FromSeconds(3));
             _started.Dispose();

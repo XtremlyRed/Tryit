@@ -10,7 +10,7 @@ using Tryit.Wpf;
 
 namespace TryitWpf.Tests;
 
-[TestClass]
+[STATestClass]
 public class PopupServiceTests
 {
     [TestMethod]
@@ -38,9 +38,10 @@ public class PopupServiceTests
         var field = typeof(PopupService).GetField("hostedStorages", BindingFlags.Static | BindingFlags.NonPublic);
         Assert.IsNotNull(field);
 
-        var dict = (ConcurrentDictionary<string, object>)field!.GetValue(null)!;
+        var dict = field!.GetValue(null)!;
+        var containsKey = dict.GetType().GetMethod("ContainsKey")!;
 
-        Assert.IsTrue(dict.ContainsKey(hostedName));
+        Assert.IsTrue((bool)containsKey.Invoke(dict, new object[] { hostedName })!);
 
         // Set as main hosted and verify attached property
         PopupService.SetIsMainHosted(decorator, true);

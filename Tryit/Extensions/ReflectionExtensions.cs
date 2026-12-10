@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Linq.Expressions;
@@ -110,6 +110,11 @@ public static class ReflectionExtensions
         return false;
     }
 
+    /// <summary>
+    /// Executes the get collection index operation.
+    /// </summary>
+    /// <param name="part">The part value supplied to the operation.</param>
+    /// <returns>The result produced by the get collection index operation.</returns>
     private static int GetCollectionIndex(string part)
     {
         if (part.EndsWith("]"))
@@ -128,6 +133,12 @@ public static class ReflectionExtensions
         return -1;
     }
 
+    /// <summary>
+    /// Executes the get collection item operation.
+    /// </summary>
+    /// <param name="collection">The collection value supplied to the operation.</param>
+    /// <param name="index">The index value supplied to the operation.</param>
+    /// <returns>The result produced by the get collection item operation.</returns>
     private static object? GetCollectionItem(object? collection, int index)
     {
         if (index < 0)
@@ -148,6 +159,12 @@ public static class ReflectionExtensions
         return null;
     }
 
+    /// <summary>
+    /// Executes the set collection item operation.
+    /// </summary>
+    /// <param name="collection">The collection value supplied to the operation.</param>
+    /// <param name="index">The index value supplied to the operation.</param>
+    /// <param name="value">The value value supplied to the operation.</param>
     private static void SetCollectionItem(object? collection, int index, object? value)
     {
         if (collection is IList list)
@@ -205,6 +222,12 @@ public static class ReflectionExtensions
         throw new ArgumentException($"Property or Field '{memberName}' does not exist in object type '{type}'.");
     }
 
+    /// <summary>
+    /// Executes the is collection type operation.
+    /// </summary>
+    /// <param name="type">The type value supplied to the operation.</param>
+    /// <param name="containsStringType">The contains string type value supplied to the operation.</param>
+    /// <returns>The result produced by the is collection type operation.</returns>
     private static bool IsCollectionType(this Type type, bool containsStringType = false)
     {
         if (containsStringType && type == typeof(string))

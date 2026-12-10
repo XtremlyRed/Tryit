@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 
 namespace Tryit;
@@ -13,15 +13,27 @@ namespace Tryit;
 /// performance measurement or timeout handling.</remarks>
 public static class XTimer
 {
+    /// <summary>
+    /// A static field that stores the frequency rato value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     internal static double FrequencyRato = ((double)TimeSpan.TicksPerSecond / Stopwatch.Frequency / TimeSpan.TicksPerMillisecond);
 
+    /// <summary>
+    /// A static field that stores the global_stop_watch value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     internal static readonly Stopwatch GLOBAL_STOP_WATCH = Stopwatch.StartNew();
 
+    /// <summary>
+    /// A static field that stores the time anchor maps value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     internal static readonly ConcurrentDictionary<string, TimeAnchor> timeAnchorMaps = new();
 
+    /// <summary>
+    /// A static field that stores the lock flag value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private static int lockFlag = 0;
 
@@ -124,6 +136,9 @@ public static class XTimer
 /// and thread-safe.</remarks>
 public readonly struct TimeAnchor
 {
+    /// <summary>
+    /// The field that stores the anchor ticks value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly long anchorTicks = XTimer.GLOBAL_STOP_WATCH.ElapsedTicks;
 
@@ -163,9 +178,15 @@ public readonly struct TimeAnchor
 /// invalidation or time-limited operations. The struct is immutable and thread-safe.</remarks>
 public readonly struct CountdownTimeAnchor
 {
+    /// <summary>
+    /// The field that stores the local ticks value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly long localTicks = XTimer.GLOBAL_STOP_WATCH.ElapsedTicks;
 
+    /// <summary>
+    /// The field that stores the countdown milliseconds value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly long countdownMilliseconds;
 

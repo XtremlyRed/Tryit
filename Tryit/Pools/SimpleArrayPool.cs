@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace Tryit;
@@ -23,6 +23,12 @@ namespace Tryit;
 /// <typeparam name="T">Element type of the arrays pooled.</typeparam>
 public abstract class SimpleArrayPool<T>
 {
+    /// <summary>
+    /// Represents the simple array pool impl class used by the Tryit library.
+    /// </summary>
+    /// <remarks>
+    /// This type encapsulates related behavior and state for simple array pool impl. Callers should use the public members documented on this type rather than implementation details.
+    /// </remarks>
     private class SimpleArrayPoolImpl : SimpleArrayPool<T> { }
 
     /// <summary>
@@ -44,9 +50,15 @@ public abstract class SimpleArrayPool<T>
     /// </summary>
     private const int MaxBucketCount = 256;
 
+    /// <summary>
+    /// The field that stores the buckets value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Bucket[] buckets;
 
+    /// <summary>
+    /// The field that stores the thread cache value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly ThreadLocal<ThreadLocalCache> threadCache;
 
@@ -153,8 +165,17 @@ public abstract class SimpleArrayPool<T>
     /// <param name="maxCapacity">Maximum number of arrays to hold in this bucket.</param>
     private class Bucket(int maxCapacity)
     {
+        /// <summary>
+        /// The field that stores the count value.
+        /// </summary>
         private int count = 0;
+        /// <summary>
+        /// The field that stores the locker value.
+        /// </summary>
         private int locker;
+        /// <summary>
+        /// The field that stores the items value.
+        /// </summary>
         private readonly T[][] items = new T[maxCapacity][];
 
         /// <summary>

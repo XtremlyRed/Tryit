@@ -42,10 +42,11 @@ public abstract class EnumConverter<TAttribute> : ValueConverterBase<object, obj
         }
 
         var valueHashCode = value.GetHashCode();
+        var cacheKey = valueType.FullName + "|" + typeof(TAttribute).FullName;
 
-        if (EnumConverterHelper.enumValueMaps.TryGetValue(valueType, out var enumMaps) == false)
+        if (EnumConverterHelper.enumValueMaps.TryGetValue(cacheKey, out var enumMaps) == false)
         {
-            EnumConverterHelper.enumValueMaps[valueType] = enumMaps = new Dictionary<int, string>();
+            EnumConverterHelper.enumValueMaps[cacheKey] = enumMaps = new Dictionary<int, string>();
 
             var fields = valueType.GetFields();
 
@@ -99,7 +100,7 @@ internal static class EnumConverterHelper
     /// </summary>
         [EditorBrowsable(EditorBrowsableState.Never)]
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    internal static ConcurrentDictionary<Type, Dictionary<int, string>> enumValueMaps = new();
+    internal static ConcurrentDictionary<string, Dictionary<int, string>> enumValueMaps = new();
 
 }
 

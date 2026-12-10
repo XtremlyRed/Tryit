@@ -109,7 +109,7 @@ public class SimpleObjectPoolTests
     }
 
     [TestMethod]
-    public void Return_MultipleItems_ShouldBeFifo()
+    public void Return_MultipleItems_ShouldBeLifo()
     {
         var pool = global::Tryit.SimpleObjectPool.Create<PooledItem>(() => new PooledItem());
         var a = new PooledItem { Value = 1 };
@@ -120,9 +120,9 @@ public class SimpleObjectPoolTests
         pool.Return(b);
         pool.Return(c);
 
-        Assert.AreSame(a, pool.Rent());
-        Assert.AreSame(b, pool.Rent());
         Assert.AreSame(c, pool.Rent());
+        Assert.AreSame(b, pool.Rent());
+        Assert.AreSame(a, pool.Rent());
     }
 
     [TestMethod]
@@ -224,7 +224,7 @@ public class SimpleObjectPoolTests
     }
 
     [TestMethod]
-    public void Return_ManyThenRentAll_ShouldPreserveOrder()
+    public void Return_ManyThenRentAll_ShouldPreserveLifoOrder()
     {
         var pool = global::Tryit.SimpleObjectPool.Create<PooledItem>(() => new PooledItem());
         var list = new List<PooledItem>();
@@ -236,7 +236,7 @@ public class SimpleObjectPoolTests
             pool.Return(item);
         }
 
-        for (int i = 0; i < list.Count; i++)
+        for (int i = list.Count - 1; i >= 0; i--)
         {
             Assert.AreSame(list[i], pool.Rent());
         }

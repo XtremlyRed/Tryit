@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Input;
 using PropertyChanged;
@@ -13,12 +13,21 @@ namespace Tryit;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public abstract class BindingCommandBase<T> : ICommand, INotifyPropertyChanged
 {
+    /// <summary>
+    /// A static field that stores the is executing property value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private static readonly PropertyChangedEventArgs IsExecutingProperty = new(nameof(IsExecuting));
 
+    /// <summary>
+    /// The field that stores the can execute value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Func<T, bool> canExecute;
 
+    /// <summary>
+    /// The field that stores the is executing value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private bool isExecuting;
 

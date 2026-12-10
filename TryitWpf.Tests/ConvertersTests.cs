@@ -37,7 +37,7 @@ public class ConvertersTests
     [TestMethod]
     public void BooleanConverterExtension_ProvideValue_ProducesConfiguredConverter()
     {
-        var ext = new BooleanConverter  { True = "T", False = "F" };
+        var ext = new BooleanConverterExtension { True = "T", False = "F" };
         var provided = (BooleanConverter)ext.ProvideValue(null!);
 
         Assert.IsNotNull(provided);
@@ -326,8 +326,8 @@ public class ConvertersTests
         Assert.AreEqual(true, ((IValueConverter)r).Convert(0, typeof(object), null, CultureInfo.InvariantCulture));
 
         r.IncludeEquals = true;
-        // according to implementation, boundary may be treated as true when IncludeEquals is true
-        Assert.AreEqual(true, ((IValueConverter)r).Convert(1, typeof(object), null, CultureInfo.InvariantCulture));
+        // Boundaries are inside the range when IncludeEquals is true.
+        Assert.AreEqual(false, ((IValueConverter)r).Convert(1, typeof(object), null, CultureInfo.InvariantCulture));
     }
 
     [TestMethod]

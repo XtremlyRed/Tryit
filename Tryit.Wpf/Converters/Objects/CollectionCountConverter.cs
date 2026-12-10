@@ -19,6 +19,11 @@ public class CollectionCountConverter : ValueConverterBase<IEnumerable, object>
     /// <returns>Returns the total number of elements in the collection.</returns>
     protected override object? Convert(IEnumerable items, Type targetType, object? parameter, CultureInfo culture)
     {
+        if (items is null)
+        {
+            return 0;
+        }
+
         if (items is ICollection list)
         {
             return list.Count;

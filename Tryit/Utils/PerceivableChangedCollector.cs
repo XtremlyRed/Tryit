@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
@@ -227,6 +227,10 @@ public class PerceivableChangedCollector<T> : ObservableCollection<T>, IPerceiva
         base.RemoveItem(index);
     }
 
+    /// <summary>
+    /// Executes the perceivable changed_perceived changed operation.
+    /// </summary>
+    /// <param name="propertyName">The property name value supplied to the operation.</param>
     private void PerceivableChanged_PerceivedChanged(string? propertyName = null)
     {
         PerceivedChangedEventHandler? handler = PerceivedChanged;
@@ -271,12 +275,23 @@ public class PerceivableChangedCollector<T> : ObservableCollection<T>, IPerceiva
 /// </summary>
 public sealed class PerceivedChangedEventHandlerToken : IDisposable
 {
+    /// <summary>
+    /// The field that stores the collector value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly IPerceivableChanged Collector;
 
+    /// <summary>
+    /// The field that stores the perceived changed event handler value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly PerceivedChangedEventHandler perceivedChangedEventHandler;
 
+    /// <summary>
+    /// Initializes a new instance of the PerceivedChangedEventHandlerToken class.
+    /// </summary>
+    /// <param name="Collector">The collector value used during initialization.</param>
+    /// <param name="perceivedChangedEventHandler">The perceived changed event handler value used during initialization.</param>
     internal PerceivedChangedEventHandlerToken(IPerceivableChanged Collector, PerceivedChangedEventHandler perceivedChangedEventHandler)
     {
         this.Collector = Collector;

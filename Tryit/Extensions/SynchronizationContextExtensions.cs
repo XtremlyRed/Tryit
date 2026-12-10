@@ -1,4 +1,4 @@
-﻿using System.Runtime.InteropServices;
+using System.Runtime.InteropServices;
 
 namespace System.Threading;
 
@@ -29,57 +29,180 @@ namespace System.Threading;
 /// </remarks>
 public static class SynchronizationContextExtensions
 {
+    /// <summary>
+    /// Represents the post func map class used by the Tryit library.
+    /// </summary>
+    /// <remarks>
+    /// This type encapsulates related behavior and state for post func map. Callers should use the public members documented on this type rather than implementation details.
+    /// </remarks>
+    /// <typeparam name="T">The type used for t operations.</typeparam>
     class PostFuncMap<T>(Func<T> action) : TaskCompletionSource<T>
     {
+        /// <summary>
+        /// The field that stores the action value.
+        /// </summary>
         public Func<T> Action = action;
     }
 
+    /// <summary>
+    /// Represents the post func map class used by the Tryit library.
+    /// </summary>
+    /// <remarks>
+    /// This type encapsulates related behavior and state for post func map. Callers should use the public members documented on this type rather than implementation details.
+    /// </remarks>
+    /// <typeparam name="T1">The type used for t1 operations.</typeparam>
+    /// <typeparam name="T">The type used for t operations.</typeparam>
     class PostFuncMap<T1, T>(T1 parameter1, Func<T1, T> action) : TaskCompletionSource<T>
     {
+        /// <summary>
+        /// The field that stores the action value.
+        /// </summary>
         public Func<T1, T> Action = action;
+        /// <summary>
+        /// The field that stores the parameter1 value.
+        /// </summary>
         public T1 Parameter1 = parameter1;
     }
 
+    /// <summary>
+    /// Represents the post func map class used by the Tryit library.
+    /// </summary>
+    /// <remarks>
+    /// This type encapsulates related behavior and state for post func map. Callers should use the public members documented on this type rather than implementation details.
+    /// </remarks>
+    /// <typeparam name="T1">The type used for t1 operations.</typeparam>
+    /// <typeparam name="T2">The type used for t2 operations.</typeparam>
+    /// <typeparam name="T">The type used for t operations.</typeparam>
     class PostFuncMap<T1, T2, T>(T1 parameter1, T2 parameter2, Func<T1, T2, T> action) : TaskCompletionSource<T>
     {
+        /// <summary>
+        /// The field that stores the action value.
+        /// </summary>
         public Func<T1, T2, T> Action = action;
+        /// <summary>
+        /// The field that stores the parameter1 value.
+        /// </summary>
         public T1 Parameter1 = parameter1;
+        /// <summary>
+        /// The field that stores the parameter2 value.
+        /// </summary>
         public T2 Parameter2 = parameter2;
     }
 
+    /// <summary>
+    /// Represents the post func map async class used by the Tryit library.
+    /// </summary>
+    /// <remarks>
+    /// This type encapsulates related behavior and state for post func map async. Callers should use the public members documented on this type rather than implementation details.
+    /// </remarks>
+    /// <typeparam name="T">The type used for t operations.</typeparam>
     class PostFuncMapAsync<T>(Func<Task<T>> action) : TaskCompletionSource<T>
     {
+        /// <summary>
+        /// The field that stores the action value.
+        /// </summary>
         public Func<Task<T>> Action = action;
     }
 
+    /// <summary>
+    /// Represents the post func map async class used by the Tryit library.
+    /// </summary>
+    /// <remarks>
+    /// This type encapsulates related behavior and state for post func map async. Callers should use the public members documented on this type rather than implementation details.
+    /// </remarks>
+    /// <typeparam name="T1">The type used for t1 operations.</typeparam>
+    /// <typeparam name="T">The type used for t operations.</typeparam>
     class PostFuncMapAsync<T1, T>(T1 parameter1, Func<T1, Task<T>> action) : TaskCompletionSource<T>
     {
+        /// <summary>
+        /// The field that stores the action value.
+        /// </summary>
         public Func<T1, Task<T>> Action = action;
+        /// <summary>
+        /// The field that stores the parameter1 value.
+        /// </summary>
         public T1 Parameter1 = parameter1;
     }
 
+    /// <summary>
+    /// Represents the post func map async class used by the Tryit library.
+    /// </summary>
+    /// <remarks>
+    /// This type encapsulates related behavior and state for post func map async. Callers should use the public members documented on this type rather than implementation details.
+    /// </remarks>
+    /// <typeparam name="T1">The type used for t1 operations.</typeparam>
+    /// <typeparam name="T2">The type used for t2 operations.</typeparam>
+    /// <typeparam name="T">The type used for t operations.</typeparam>
     class PostFuncMapAsync<T1, T2, T>(T1 parameter1, T2 parameter2, Func<T1, T2, Task<T>> action) : TaskCompletionSource<T>
     {
+        /// <summary>
+        /// The field that stores the action value.
+        /// </summary>
         public Func<T1, T2, Task<T>> Action = action;
+        /// <summary>
+        /// The field that stores the parameter1 value.
+        /// </summary>
         public T1 Parameter1 = parameter1;
+        /// <summary>
+        /// The field that stores the parameter2 value.
+        /// </summary>
         public T2 Parameter2 = parameter2;
     }
 
+    /// <summary>
+    /// Represents the post action map class used by the Tryit library.
+    /// </summary>
+    /// <remarks>
+    /// This type encapsulates related behavior and state for post action map. Callers should use the public members documented on this type rather than implementation details.
+    /// </remarks>
     class PostActionMap(Action action) : TaskCompletionSource<bool>
     {
+        /// <summary>
+        /// The field that stores the action value.
+        /// </summary>
         public Action Action = action;
     }
 
+    /// <summary>
+    /// Represents the post action map class used by the Tryit library.
+    /// </summary>
+    /// <remarks>
+    /// This type encapsulates related behavior and state for post action map. Callers should use the public members documented on this type rather than implementation details.
+    /// </remarks>
+    /// <typeparam name="T1">The type used for t1 operations.</typeparam>
     class PostActionMap<T1>(T1 parameter1, Action<T1> action) : TaskCompletionSource<bool>
     {
+        /// <summary>
+        /// The field that stores the action value.
+        /// </summary>
         public Action<T1> Action = action;
+        /// <summary>
+        /// The field that stores the parameter1 value.
+        /// </summary>
         public T1 Parameter1 = parameter1;
     }
 
+    /// <summary>
+    /// Represents the post action map class used by the Tryit library.
+    /// </summary>
+    /// <remarks>
+    /// This type encapsulates related behavior and state for post action map. Callers should use the public members documented on this type rather than implementation details.
+    /// </remarks>
+    /// <typeparam name="T1">The type used for t1 operations.</typeparam>
+    /// <typeparam name="T2">The type used for t2 operations.</typeparam>
     class PostActionMap<T1, T2>(T1 parameter1, T2 parameter2, Action<T1, T2> action) : TaskCompletionSource<bool>
     {
+        /// <summary>
+        /// The field that stores the action value.
+        /// </summary>
         public Action<T1, T2> Action = action;
+        /// <summary>
+        /// The field that stores the parameter1 value.
+        /// </summary>
         public T1 Parameter1 = parameter1;
+        /// <summary>
+        /// The field that stores the parameter2 value.
+        /// </summary>
         public T2 Parameter2 = parameter2;
     }
 

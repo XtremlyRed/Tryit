@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq.Expressions;
@@ -38,6 +38,9 @@ public interface IBindingCommand<in TParameter> : ICommand
 /// <typeparam name="TParameter">Specifies the type of the parameter that the command will accept when executed.</typeparam>
 public class BindingCommand<TParameter> : BindingCommandBase<TParameter>, ICommand, IBindingCommand<TParameter>
 {
+    /// <summary>
+    /// The field that stores the execute value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Action<TParameter> execute;
 

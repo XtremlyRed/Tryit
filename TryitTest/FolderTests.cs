@@ -6,6 +6,7 @@ using Tryit;
 namespace TryitTest;
 
 [TestClass]
+[DoNotParallelize]
 public class FolderTests
 {
     private string _tempTestFolder = default!;
@@ -104,7 +105,10 @@ public class FolderTests
         // Arrange
         Folder.AutoCreateFolder = true;
         Folder folder = _tempTestFolder;
-        Directory.Delete(folder, true);
+        if (Directory.Exists(_tempTestFolder))
+        {
+            Directory.Delete(_tempTestFolder, true);
+        }
         Assert.IsFalse(Directory.Exists(_tempTestFolder), "Pre-condition: Directory should not exist.");
 
         // Act
@@ -123,7 +127,10 @@ public class FolderTests
         // Arrange
         Folder.AutoCreateFolder = false;
 
-        Directory.Delete(_tempTestFolder, true);
+        if (Directory.Exists(_tempTestFolder))
+        {
+            Directory.Delete(_tempTestFolder, true);
+        }
 
         Folder folder = _tempTestFolder;
 

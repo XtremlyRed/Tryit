@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Input;
 
@@ -33,6 +33,9 @@ public interface IBindingCommand : ICommand
 /// </summary>
 public class BindingCommand : BindingCommandBase<object>, IBindingCommand, ICommand
 {
+    /// <summary>
+    /// The field that stores the execute value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Action execute;
 

@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Input;
 
@@ -38,6 +38,9 @@ public interface IBindingCommandAsync<in TParameter> : ICommand
 /// <typeparam name="TParameter">The type of the parameter used when executing the asynchronous command.</typeparam>
 public class BindingCommandAsync<TParameter> : BindingCommandBase<TParameter>, IBindingCommandAsync<TParameter>
 {
+    /// <summary>
+    /// The field that stores the execute value.
+    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Func<TParameter, Task> execute;
 

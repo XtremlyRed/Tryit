@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace Tryit;
@@ -43,6 +43,9 @@ public static class Defer
     [DebuggerDisplay("deferred {timeSpan}")]
     private class DeferredBehavior : IDeferredBehavior
     {
+        /// <summary>
+        /// The field that stores the time span value.
+        /// </summary>
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
         private readonly TimeSpan timeSpan;
 
@@ -123,6 +126,9 @@ public static class Defer
     /// </summary>
     private class InvokeActionDeferredBehavior : DeferredBehaviorBase
     {
+        /// <summary>
+        /// The field that stores the action value.
+        /// </summary>
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
         private Action action;
 
@@ -175,6 +181,9 @@ public static class Defer
     /// </summary>
     private class InvokeFuncTaskDeferredBehavior : DeferredBehaviorBase
     {
+        /// <summary>
+        /// The field that stores the taskfunc value.
+        /// </summary>
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
         private Func<Task> taskfunc;
 
@@ -225,9 +234,15 @@ public static class Defer
     /// <typeparam name="T">Represents the type of the input value that will be passed to the action when it is executed.</typeparam>
     private class InvokeActionWithParameterDeferredBehavior<T> : DeferredBehaviorBase
     {
+        /// <summary>
+        /// The field that stores the action value.
+        /// </summary>
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
         private Action<T> action;
 
+        /// <summary>
+        /// The field that stores the parameter value.
+        /// </summary>
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
         private T parameter;
 
@@ -289,9 +304,15 @@ public static class Defer
     /// <typeparam name="T">Represents the type of the input value that will be passed to the asynchronous operation.</typeparam>
     private class InvokeFuncTaskWithParameterDeferredBehavior<T> : DeferredBehaviorBase
     {
+        /// <summary>
+        /// The field that stores the taskfunc value.
+        /// </summary>
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
         private Func<T, Task> taskfunc;
 
+        /// <summary>
+        /// The field that stores the parameter value.
+        /// </summary>
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
         private T parameter;
 
@@ -353,8 +374,14 @@ public static class Defer
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
         private long behaviorVersion = 0;
 
+        /// <summary>
+        /// The field that stores the invoke proxy value.
+        /// </summary>
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
         private InvokeProxy? invokeProxy;
+
+        [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+        private bool disposed;
 
         /// <summary>
         /// Initializes a deferred behavior with a specified time span and execution context. It sets up the
@@ -373,6 +400,12 @@ public static class Defer
         /// </summary>
         public virtual void Dispose()
         {
+            if (disposed)
+            {
+                return;
+            }
+
+            disposed = true;
             behaviorVersion |= (1 << 31);
 
             (invokeProxy as IDisposable)?.Dispose();
@@ -386,9 +419,14 @@ public static class Defer
         /// <exception cref="ObjectDisposedException">Thrown if the method is called after the object has been disposed.</exception>
         public Task Restart(TimeSpan? timeSpan = null, SynchronizationContext? synchronizationContext = null)
         {
+            if (disposed)
+            {
+                throw new ObjectDisposedException(GetType().Name);
+            }
+
             if ((behaviorVersion & (1 << 31)) > 0)
             {
-                throw new InvalidOperationException("disabled");
+                throw new ObjectDisposedException(GetType().Name);
             }
 
             invokeProxy = new InvokeProxy(Interlocked.Increment(ref behaviorVersion))
@@ -403,6 +441,10 @@ public static class Defer
             return invokeProxy.taskCompletionSource.Task;
         }
 
+        /// <summary>
+        /// Executes the invoke async operation.
+        /// </summary>
+        /// <returns>The result produced by the invoke async operation.</returns>
         protected abstract
 #if NETSTANDARD2_0 || NETCOREAPP3_1
         Task
@@ -418,25 +460,44 @@ public static class Defer
         /// <returns>Returns true if the delay completes successfully, otherwise returns false.</returns>
         private sealed class InvokeProxy(long Version) : CancellationTokenSource
         {
+            /// <summary>
+            /// The field that stores the time span value.
+            /// </summary>
             internal TimeSpan timeSpan;
 
+            /// <summary>
+            /// The field that stores the behavior value.
+            /// </summary>
             internal DeferredBehaviorBase Behavior = default!;
 
+            /// <summary>
+            /// The field that stores the synchronization context value.
+            /// </summary>
             internal SynchronizationContext? SynchronizationContext;
 
+            /// <summary>
+            /// The field that stores the task completion source value.
+            /// </summary>
             internal TaskCompletionSource<bool> taskCompletionSource = new TaskCompletionSource<bool>();
 
+            /// <summary>
+            /// Executes the dispose operation.
+            /// </summary>
+            /// <param name="disposing">The disposing value supplied to the operation.</param>
             protected override void Dispose(bool disposing)
             {
+                if (disposing)
+                {
+                    Cancel();
+                }
+
                 base.Dispose(disposing);
-
-                taskCompletionSource = null!;
-
-                SynchronizationContext = null!;
-
-                Behavior = null!;
             }
 
+            /// <summary>
+            /// Executes the inner invoke async operation.
+            /// </summary>
+            /// <returns>The result produced by the inner invoke async operation.</returns>
             public async
 #if NETSTANDARD2_0 || NETCOREAPP3_1
             Task
@@ -445,7 +506,18 @@ public static class Defer
 #endif
             InnerInvokeAsync()
             {
-                if (await TaskEx.SafeDelayAsync(timeSpan, this.Token).ConfigureAwait(false) == false)
+                bool delayCompleted;
+
+                try
+                {
+                    delayCompleted = await TaskEx.SafeDelayAsync(timeSpan, Token).ConfigureAwait(false);
+                }
+                catch (ObjectDisposedException)
+                {
+                    delayCompleted = false;
+                }
+
+                if (!delayCompleted)
                 {
                     return;
                 }
@@ -467,6 +539,10 @@ public static class Defer
                 await taskCompletionSource;
             }
 
+            /// <summary>
+            /// Executes the invoke async operation.
+            /// </summary>
+            /// <returns>The result produced by the invoke async operation.</returns>
             private async
 #if NETSTANDARD2_0 || NETCOREAPP3_1
             Task
@@ -495,9 +571,15 @@ public static class Defer
     /// </summary>
     private class DeferredToken : IDeferredToken
     {
+        /// <summary>
+        /// The field that stores the run task value.
+        /// </summary>
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
         private Task? runTask;
 
+        /// <summary>
+        /// The field that stores the deferred behavior value.
+        /// </summary>
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
         private DeferredBehaviorBase deferredBehavior;
 
@@ -510,6 +592,10 @@ public static class Defer
             this.deferredBehavior = deferredBehavior;
         }
 
+        /// <summary>
+        /// Executes the get awaiter operation.
+        /// </summary>
+        /// <returns>The result produced by the get awaiter operation.</returns>
         public TaskAwaiter GetAwaiter()
         {
             return runTask?.GetAwaiter() ?? Task.CompletedTask.GetAwaiter();
@@ -522,7 +608,12 @@ public static class Defer
         /// <exception cref="ObjectDisposedException">Thrown when attempting to restart after the object has been disposed.</exception>
         public void Restart()
         {
-            runTask = deferredBehavior?.Restart();
+            if (deferredBehavior is null)
+            {
+                throw new ObjectDisposedException(nameof(DeferredToken));
+            }
+
+            runTask = deferredBehavior.Restart();
         }
 
         /// <summary>
