@@ -37,7 +37,7 @@ public class ConvertersTests
     [TestMethod]
     public void BooleanConverterExtension_ProvideValue_ProducesConfiguredConverter()
     {
-        var ext = new BooleanConverterExtension { True = "T", False = "F" };
+        var ext = new BooleanConverter  { True = "T", False = "F" };
         var provided = (BooleanConverter)ext.ProvideValue(null!);
 
         Assert.IsNotNull(provided);

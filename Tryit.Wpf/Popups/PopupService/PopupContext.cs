@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Input;
 using static Tryit.Wpf.PopupContext;
@@ -223,13 +223,22 @@ public abstract class PopupContext : IEquatable<PopupContext>, IEquatable<object
 /// </summary>
 public class PopupContextBuilder
 {
-    [DebuggerBrowsable(Never)]
+    /// <summary>
+    /// The field that stores the primary index value.
+    /// </summary>
+        [DebuggerBrowsable(Never)]
     int primaryIndex;
 
-    [DebuggerBrowsable(Never)]
+    /// <summary>
+    /// The field that stores the title value.
+    /// </summary>
+        [DebuggerBrowsable(Never)]
     string title = default!;
 
-    [DebuggerBrowsable(Never)]
+    /// <summary>
+    /// The field that stores the button items value.
+    /// </summary>
+        [DebuggerBrowsable(Never)]
     readonly List<ButtonItem> buttonItems = new List<ButtonItem>();
 
     /// <summary>

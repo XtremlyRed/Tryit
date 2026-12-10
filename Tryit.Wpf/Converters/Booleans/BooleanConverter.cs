@@ -1,11 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Globalization;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows;
+﻿using System.Globalization;
 
 namespace Tryit.Wpf;
 
@@ -29,10 +22,11 @@ public class BooleanConverter : TrueFalseConverter<bool>
     }
 }
 
+
 /// <summary>
-/// Provides a markup extension that converts Boolean values to and from their string representations for use in XAML.
+/// Provides a markup extension for converting Boolean values to and from configurable target values.
 /// </summary>
-/// <remarks>This class enables binding Boolean values in XAML to string representations such as "True" and
-/// "False". It is typically used to facilitate value conversion scenarios in XAML markup where Boolean values need to
-/// be displayed or interpreted as strings.</remarks>
-public class BooleanConverterExtension : TrueFalseConverterExtension<BooleanConverter, bool> { }
+public class BooleanConverterExtension : TrueFalseConverterExtension<BooleanConverter, bool>
+{
+
+}

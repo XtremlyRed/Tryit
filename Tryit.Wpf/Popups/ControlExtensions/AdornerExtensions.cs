@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
 
@@ -6,7 +6,10 @@ namespace Tryit.Wpf;
 
 internal class ContentAdorner : System.Windows.Documents.Adorner, IDisposable
 {
-    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    /// <summary>
+    /// The field that stores the visual value.
+    /// </summary>
+        [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private Visual visual;
 
     /// <summary>
@@ -22,9 +25,17 @@ internal class ContentAdorner : System.Windows.Documents.Adorner, IDisposable
         AddVisualChild(visual);
     }
 
-    protected override int VisualChildrenCount => 1;
+    /// <summary>
+    /// Sets the visual children count value.
+    /// </summary>
+        protected override int VisualChildrenCount => 1;
 
-    protected override Visual GetVisualChild(int index)
+    /// <summary>
+    /// Executes the get visual child operation.
+    /// </summary>
+    /// <param name="index">The index value supplied to the operation.</param>
+    /// <returns>The result produced by the get visual child operation.</returns>
+        protected override Visual GetVisualChild(int index)
     {
         return visual;
     }

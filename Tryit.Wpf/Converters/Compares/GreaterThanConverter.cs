@@ -1,6 +1,4 @@
-﻿using System.Windows;
-
-namespace Tryit.Wpf;
+﻿namespace Tryit.Wpf;
 
 /// <summary>
 /// Initializes a new instance of GreaterThanConverter, setting the comparison mode to GreaterThan.
@@ -14,11 +12,11 @@ public class GreaterThanConverter : CompareConverter
         : base(CompareMode.GreaterThan) { }
 }
 
+
 /// <summary>
-/// Provides a markup extension that returns a value indicating whether the input is greater than a specified comparison
-/// value.
+/// Provides a markup extension that converts values using the greater-than comparison.
 /// </summary>
-/// <remarks>This extension is typically used in XAML to perform greater-than comparisons in data bindings. It
-/// supports values that implement the IComparable interface. The result is determined by comparing the bound value to
-/// the specified comparison value using the IComparable.CompareTo method.</remarks>
-public class GreaterThanConverterExtension : TrueFalseConverterExtension<GreaterThanConverter, IComparable> { }
+public class GreaterThanConverterExtension : CompareConverterExtension<GreaterThanConverter>
+{
+
+}

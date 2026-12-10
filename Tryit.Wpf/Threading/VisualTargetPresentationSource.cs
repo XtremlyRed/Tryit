@@ -187,10 +187,22 @@ public class VisualTargetPresentationSource : PresentationSource, IDisposable
         SizeChanged?.Invoke(this, e);
     }
 
-    private readonly VisualTarget _visualTarget = default!;
-    private object _dataContext = default!;
-    private string _propertyName = default!;
-    private bool _isDisposed;
+    /// <summary>
+    /// The field that stores the _visual target value.
+    /// </summary>
+        private readonly VisualTarget _visualTarget = default!;
+    /// <summary>
+    /// The field that stores the _data context value.
+    /// </summary>
+        private object _dataContext = default!;
+    /// <summary>
+    /// The field that stores the _property name value.
+    /// </summary>
+        private string _propertyName = default!;
+    /// <summary>
+    /// The field that stores the _is disposed value.
+    /// </summary>
+        private bool _isDisposed;
 
     /// <summary>
     /// Releases all resources used by the current instance.

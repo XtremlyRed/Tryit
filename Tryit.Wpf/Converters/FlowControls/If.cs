@@ -1,4 +1,4 @@
-﻿using System.Globalization;
+using System.Globalization;
 using System.Windows;
 
 namespace Tryit.Wpf;
@@ -71,7 +71,15 @@ public class If : DependencyObject, IValueConverter
         return boolValue ? True : False;
     }
 
-    object IValueConverter.ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    /// <summary>
+    /// Executes the convert back operation.
+    /// </summary>
+    /// <param name="value">The value value supplied to the operation.</param>
+    /// <param name="targetType">The target type value supplied to the operation.</param>
+    /// <param name="parameter">The parameter value supplied to the operation.</param>
+    /// <param name="culture">The culture value supplied to the operation.</param>
+    /// <returns>The result produced by the convert back operation.</returns>
+        object IValueConverter.ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
     {
         throw new NotImplementedException();
     }

@@ -1,6 +1,4 @@
-﻿using System.ComponentModel;
-
-namespace Tryit.Wpf;
+﻿namespace Tryit.Wpf;
 
 /// <summary>
 /// Abstract class for converting between true/false values and a specified type. It provides properties for defining
@@ -8,7 +6,7 @@ namespace Tryit.Wpf;
 /// </summary>
 /// <typeparam name="T">Specifies the type that will be converted to and from true/false values.</typeparam>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public abstract class TrueFalseConverter<T> : ValueConverterBase<T>, IValueConverter
+public abstract class TrueFalseConverter<T> : ValueConverterBase<T, object>, IValueConverter
 {
     /// <summary>
     /// Represents a property that can hold a value indicating true. The value can be null.
@@ -22,19 +20,15 @@ public abstract class TrueFalseConverter<T> : ValueConverterBase<T>, IValueConve
     public object? False { get; set; }
 }
 
+
 /// <summary>
-/// Provides a base markup extension for creating value converters that map between true and false states using
-/// customizable values.
+/// Provides a base markup extension for configuring true and false values in a converter.
 /// </summary>
-/// <remarks>This abstract class is intended for use in XAML scenarios where a value converter is needed to
-/// translate between Boolean values and custom representations. It allows specifying the values to use for true and
-/// false states via the True and False properties. Derived classes can override the ProvideValue method to customize
-/// converter instantiation or configuration.</remarks>
-/// <typeparam name="T">The type of the true/false value converter to instantiate. Must inherit from TrueFalseConverter{TP} and have a
-/// parameterless constructor.</typeparam>
-/// <typeparam name="TP">The type of the values used to represent true and false states in the converter.</typeparam>
-public abstract class TrueFalseConverterExtension<T, TP> : MarkupExtension
-    where T : TrueFalseConverter<TP>, new()
+/// <typeparam name="TConverter">The type of converter created by the markup extension.</typeparam>
+/// <typeparam name="T">The converter value type.</typeparam>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public abstract class TrueFalseConverterExtension<TConverter, T> : MarkupExtension
+    where TConverter : TrueFalseConverter<T>, new()
 {
     /// <summary>
     /// Represents a property that can hold a value indicating true. The value can be null.
@@ -47,22 +41,28 @@ public abstract class TrueFalseConverterExtension<T, TP> : MarkupExtension
     /// </summary>
     public object? False { get; set; }
 
+
+
     /// <summary>
-    /// Provides a value based on the specified service provider context.
+    /// Returns the current instance of the object.
     /// </summary>
-    /// <param name="serviceProvider">The context used to retrieve services needed for value provision.</param>
-    /// <returns>Returns an instance of TrueFalseConverter.</returns>
+    /// <param name="serviceProvider">Provides access to services that can be used to retrieve additional information or functionality.</param>
+    /// <returns>Returns the instance of the object itself.</returns>
     public sealed override object ProvideValue(IServiceProvider serviceProvider)
     {
         return ProvideValue();
     }
 
     /// <summary>
-    ///
+    /// Returns the current instance of the object.
     /// </summary>
-    /// <returns></returns>
-    protected virtual T ProvideValue()
+    /// <returns>Returns the instance of the object itself.</returns>
+    protected virtual TConverter ProvideValue()
     {
-        return new T() { True = this.True, False = this.False };
+        return new TConverter()
+        {
+            True = True,
+            False = False,
+        };
     }
 }

@@ -1,5 +1,5 @@
 ﻿using System.Collections.ObjectModel;
-using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 
 namespace Tryit.Wpf;
@@ -10,7 +10,7 @@ namespace Tryit.Wpf;
 /// </summary>
 [ContentProperty(nameof(Converters))]
 [DefaultProperty(nameof(Converters))]
-public partial class CompositeConverter : ValueConverterBase<object>
+public partial class CompositeConverter : ValueConverterBase<object, object>
 {
     /// <summary>
     /// Provides access to a collection of converters used for type conversion. It allows for customization of data
@@ -62,4 +62,61 @@ public partial class CompositeConverter : ValueConverterBase<object>
     /// manipulate a group of value converters.
     /// </summary>
     public sealed class ConverterCollection : Collection<IValueConverter> { }
+}
+
+
+
+/// <summary>
+/// Writes formatted debug messages for values while debugging and returns the original value.
+/// </summary>
+/// <remarks>The converter writes trace output only when a debugger is attached.</remarks>
+public class DebugConverter : IValueConverter
+{
+
+    /// <summary>
+    /// Gets or sets the message text.
+    /// </summary>
+    public string Message { get; set; } = default!;
+    /// <summary>
+    /// Gets or sets the format string.
+    /// </summary>
+    public string Format { get; set; } = default!;
+
+
+    /// <summary>
+    /// Converts a value to the specified target type.
+    /// </summary>
+    /// <param name="value">The value to convert.</param>
+    /// <param name="targetType">The type to convert the value to.</param>
+    /// <param name="parameter">An optional converter parameter.</param>
+    /// <param name="culture">The culture to use in the conversion.</param>
+    /// <returns>The converted value.</returns>
+    object IValueConverter.Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        if (Debugger.IsAttached)
+        {
+            var message = value is IFormattable formattable ? formattable.ToString(Format, CultureInfo.CurrentCulture) : value.ToString();
+
+            message = string.Format(Message, message);
+
+            Trace.WriteLine(message);
+        }
+
+        return value;
+
+    }
+
+    /// <summary>
+    /// Converts a binding target value back to the source data type.
+    /// </summary>
+    /// <param name="value">The value produced by the binding target.</param>
+    /// <param name="targetType">The type to convert the value to.</param>
+    /// <param name="parameter">The converter parameter.</param>
+    /// <param name="culture">The culture to use in the converter.</param>
+    /// <returns>The converted value.</returns>
+    /// <exception cref="NotImplementedException">The conversion operation is not implemented.</exception>
+    object IValueConverter.ConvertBack(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
 }

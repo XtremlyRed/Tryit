@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Windows;
 using System.Windows.Media.Animation;
 
@@ -437,7 +437,10 @@ public class DataContextChangedEventManager : WeakEventManager
         }
     }
 
-    static readonly DependencyProperty DelegateWeakListenerProperty = DependencyProperty.RegisterAttached("DelegateWeakListener", typeof(DelegateWeakListener), typeof(DataContextChangedEventManager), new PropertyMetadata(null));
+    /// <summary>
+    /// A static field that stores the delegate weak listener property value.
+    /// </summary>
+        static readonly DependencyProperty DelegateWeakListenerProperty = DependencyProperty.RegisterAttached("DelegateWeakListener", typeof(DelegateWeakListener), typeof(DataContextChangedEventManager), new PropertyMetadata(null));
 
     /// <summary>
     /// Provides data for events that report changes to a dependency property value.

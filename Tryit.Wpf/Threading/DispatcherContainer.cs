@@ -36,7 +36,10 @@ public sealed class DispatcherContainer : FrameworkElement
 
     #region Child
 
-    private bool _isUpdatingChild;
+    /// <summary>
+    /// The field that stores the _is updating child value.
+    /// </summary>
+        private bool _isUpdatingChild;
 
     /// <summary>
     /// Gets the child UI element contained within this element.

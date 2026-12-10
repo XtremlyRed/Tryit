@@ -1,6 +1,4 @@
-﻿using System.ComponentModel;
-using System.Globalization;
-using System.Windows;
+﻿using System.Globalization;
 
 namespace Tryit.Wpf;
 
@@ -9,7 +7,9 @@ namespace Tryit.Wpf;
 /// </summary>
 /// <typeparam name="Input">Represents the type of the value to be converted.</typeparam>
 /// <typeparam name="InputParameter">Represents the type of the parameter used during the conversion process.</typeparam>
-public abstract partial class ValueConverterBase<Input, InputParameter> : MarkupExtension, IValueConverter
+
+[MarkupExtensionReturnType(typeof(IValueConverter))]
+public abstract partial class ValueConverterBase<Input, InputParameter> : IValueConverter
 {
     /// <summary>
     /// Converts an input value to a specified target type using optional parameters and culture information.
@@ -71,7 +71,7 @@ public abstract partial class ValueConverterBase<Input, InputParameter> : Markup
         }
         if (value is not InputParameter targetValue)
         {
-            throw new ArgumentException($"current value type is not {typeof(InputParameter).FullName}");
+            throw new ArgumentException($"current parameter value type is not {typeof(InputParameter).FullName}");
         }
 
         return targetValue;
@@ -105,25 +105,42 @@ public abstract partial class ValueConverterBase<Input, InputParameter> : Markup
         return ConvertBack(value, targetType, parameter, culture);
     }
 
+
+}
+
+
+
+/// <summary>
+/// Provides a base markup extension for creating and supplying value converter instances.
+/// </summary>
+/// <remarks>Derived markup extensions can override value creation while the public conversion entry point remains
+/// sealed.</remarks>
+/// <typeparam name="TConverter">The value converter type created by the markup extension.</typeparam>
+/// <typeparam name="T1">The source value type.</typeparam>
+/// <typeparam name="T2">The converted value type.</typeparam>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public abstract class ValueConverterBaseExtension<TConverter, T1, T2> : MarkupExtension
+    where TConverter : ValueConverterBase<T1, T2>, new()
+{
+
     /// <summary>
     /// Returns the current instance of the object.
     /// </summary>
     /// <param name="serviceProvider">Provides access to services that can be used to retrieve additional information or functionality.</param>
     /// <returns>Returns the instance of the object itself.</returns>
-    public
-#if __WPF__ || __AVALONIA__
-    override
-#endif
-
-    object ProvideValue(IServiceProvider serviceProvider)
+    public sealed override object ProvideValue(IServiceProvider serviceProvider)
     {
-        return this;
+        return ProvideValue();
+    }
+
+    /// <summary>
+    /// Returns the current instance of the object.
+    /// </summary>
+    /// <returns>Returns the instance of the object itself.</returns>
+    protected virtual TConverter ProvideValue()
+    {
+        return new TConverter()
+        {
+        };
     }
 }
-
-/// <summary>
-/// An abstract class that serves as a base for value converters, allowing conversion between types. It implements the
-/// IValueConverter interface.
-/// </summary>
-/// <typeparam name="T">Represents the type of value being converted.</typeparam>
-public abstract class ValueConverterBase<T> : ValueConverterBase<T, object>, IValueConverter { }

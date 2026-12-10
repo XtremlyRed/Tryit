@@ -1,4 +1,4 @@
-﻿using System.Windows;
+using System.Windows;
 using System.Windows.Media;
 
 namespace Tryit.Wpf;
@@ -58,7 +58,10 @@ public static class ViewLocator
     /// </summary>
     internal class _ViewLocator : IViewLocator
     {
-        private readonly Func<string, Visual> func;
+        /// <summary>
+        /// The field that stores the func value.
+        /// </summary>
+                private readonly Func<string, Visual> func;
 
         /// <summary>
         /// Initializes a new instance of the ViewLocator class using a function that maps a string to a Visual object.

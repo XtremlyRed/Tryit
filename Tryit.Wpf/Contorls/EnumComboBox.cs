@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -90,7 +90,12 @@ public class EnumComboBox : ComboBox
     /// </summary>
     public static readonly DependencyProperty EnumTypeProperty = DependencyProperty.Register(nameof(EnumType), typeof(Type), typeof(EnumComboBox), new FrameworkPropertyMetadata(null, OnEnumTypeChanged));
 
-    private static void OnEnumTypeChanged(DependencyObject s, System.Windows.DependencyPropertyChangedEventArgs e)
+    /// <summary>
+    /// Executes the on enum type changed operation.
+    /// </summary>
+    /// <param name="s">The s value supplied to the operation.</param>
+    /// <param name="e">The e value supplied to the operation.</param>
+        private static void OnEnumTypeChanged(DependencyObject s, System.Windows.DependencyPropertyChangedEventArgs e)
     {
         if (s is not EnumComboBox @enum || @enum.ItemsSource is not IList<EnumDisplay> enumInfos)
         {
@@ -196,7 +201,12 @@ public class EnumComboBox : ComboBox
         set => SetValue(EnumValueProperty, value);
     }
 
-    private static void OnEnumValueChanged(DependencyObject s, System.Windows.DependencyPropertyChangedEventArgs e)
+    /// <summary>
+    /// Executes the on enum value changed operation.
+    /// </summary>
+    /// <param name="s">The s value supplied to the operation.</param>
+    /// <param name="e">The e value supplied to the operation.</param>
+        private static void OnEnumValueChanged(DependencyObject s, System.Windows.DependencyPropertyChangedEventArgs e)
     {
         if (s is EnumComboBox @enum)
         {
@@ -219,7 +229,12 @@ public class EnumComboBox : ComboBox
         set => SetValue(EmptyValueProperty, value);
     }
 
-    private static void OnEmptyValueChanged(DependencyObject s, System.Windows.DependencyPropertyChangedEventArgs e)
+    /// <summary>
+    /// Executes the on empty value changed operation.
+    /// </summary>
+    /// <param name="s">The s value supplied to the operation.</param>
+    /// <param name="e">The e value supplied to the operation.</param>
+        private static void OnEmptyValueChanged(DependencyObject s, System.Windows.DependencyPropertyChangedEventArgs e)
     {
         if (s is EnumComboBox @enum)
         {
@@ -242,7 +257,12 @@ public class EnumComboBox : ComboBox
         set => SetValue(IgnoreValuesProperty, value);
     }
 
-    private static void OnIgnoreValuesChanged(DependencyObject s, System.Windows.DependencyPropertyChangedEventArgs e)
+    /// <summary>
+    /// Executes the on ignore values changed operation.
+    /// </summary>
+    /// <param name="s">The s value supplied to the operation.</param>
+    /// <param name="e">The e value supplied to the operation.</param>
+        private static void OnIgnoreValuesChanged(DependencyObject s, System.Windows.DependencyPropertyChangedEventArgs e)
     {
         if (s is EnumComboBox @enum)
         {

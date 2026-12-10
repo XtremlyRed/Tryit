@@ -1,6 +1,4 @@
-﻿using System.Windows;
-
-namespace Tryit.Wpf;
+﻿namespace Tryit.Wpf;
 
 /// <summary>
 /// Initializes a new instance of the EqualConverter class, setting the comparison mode to Equal.
@@ -14,11 +12,11 @@ public class EqualConverter : CompareConverter
         : base(CompareMode.Equal) { }
 }
 
+
 /// <summary>
-/// Provides a markup extension that returns a value indicating whether two objects are equal, for use in XAML data
-/// binding scenarios.
+/// Provides equality comparison conversion for XAML markup.
 /// </summary>
-/// <remarks>This extension is typically used in XAML to compare a bound value to a specified value and return a
-/// Boolean result. It is useful for enabling or disabling UI elements, triggering visual states, or other scenarios
-/// where equality comparison is needed in markup.</remarks>
-public class EqualConverterExtension : TrueFalseConverterExtension<EqualConverter, IComparable> { }
+public class EqualConverterExtension : CompareConverterExtension<EqualConverter>
+{
+
+}

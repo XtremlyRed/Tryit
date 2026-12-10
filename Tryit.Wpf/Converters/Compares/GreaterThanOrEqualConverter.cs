@@ -1,6 +1,4 @@
-﻿using System.Windows;
-
-namespace Tryit.Wpf;
+﻿namespace Tryit.Wpf;
 
 /// <summary>
 /// Initializes a new instance of the GreaterThanOrEqualConverter class. It sets the comparison mode to
@@ -16,11 +14,11 @@ public class GreaterThanOrEqualConverter : CompareConverter
         : base(CompareMode.GreaterThanOrEqual) { }
 }
 
+
 /// <summary>
-/// Provides a markup extension that returns a value converter for determining whether a value is greater than or equal
-/// to a specified comparison value.
+/// Provides a markup extension for converting values using a greater-than-or-equal comparison.
 /// </summary>
-/// <remarks>This extension is typically used in XAML to enable conditional logic based on value comparisons. It
-/// is useful for data binding scenarios where UI elements need to react to values meeting or exceeding a
-/// threshold.</remarks>
-public class GreaterThanOrEqualConverterExtension : TrueFalseConverterExtension<GreaterThanOrEqualConverter, IComparable> { }
+public class GreaterThanOrEqualConverterExtension : CompareConverterExtension<GreaterThanOrEqualConverter>
+{
+
+}

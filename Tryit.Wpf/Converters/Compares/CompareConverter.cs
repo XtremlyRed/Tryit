@@ -1,17 +1,57 @@
-﻿using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
-using System.Windows;
 
 namespace Tryit.Wpf;
+/// <summary>
+/// Defines comparison modes for evaluating values, including equal, not equal, greater than, less than, and their
+/// inclusive counterparts.
+/// </summary>
+public enum CompareMode
+{
+    /// <summary>
+    /// Checks if two objects are equal. Returns a boolean indicating whether the objects are the same.
+    /// </summary>
+    Equal,
+
+    /// <summary>
+    /// Checks if two values are not equal. Returns true if they are different, false if they are the same.
+    /// </summary>
+    NotEqual,
+
+    /// <summary>
+    /// Checks if a value is greater than another value. Useful for comparisons in conditional statements.
+    /// </summary>
+    GreaterThan,
+
+    /// <summary>
+    /// Checks if a value is greater than or equal to another value. Returns a boolean result based on the comparison.
+    /// </summary>
+    GreaterThanOrEqual,
+
+    /// <summary>
+    /// Compares two values and returns true if the first value is less than the second value. Useful for sorting and
+    /// conditional checks.
+    /// </summary>
+    LessThan,
+
+    /// <summary>
+    /// Compares two values and returns true if the first value is less than or equal to the second value.
+    /// </summary>
+    LessThanOrEqual,
+}
+
 
 /// <summary>
 /// Abstract class for converting comparable values to boolean based on specified comparison mode. It supports various
 /// comparison operations.
 /// </summary>
+[EditorBrowsable(EditorBrowsableState.Never)]
 public abstract class CompareConverter : TrueFalseConverter<IComparable>
 {
-    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    /// <summary>
+    /// The field that stores the compare mode value.
+    /// </summary>
+        [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     [EditorBrowsable(EditorBrowsableState.Never)]
     private readonly CompareMode compareMode;
 
@@ -66,40 +106,15 @@ public abstract class CompareConverter : TrueFalseConverter<IComparable>
     }
 }
 
+
 /// <summary>
-/// Defines comparison modes for evaluating values, including equal, not equal, greater than, less than, and their
-/// inclusive counterparts.
+/// Provides a base class for markup extensions that create converters for comparing values.
 /// </summary>
-public enum CompareMode
+/// <typeparam name="TConverter">The type of compare converter to create.</typeparam>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public abstract class CompareConverterExtension<TConverter> : TrueFalseConverterExtension<TConverter, IComparable>
+    where TConverter : CompareConverter, new()
 {
-    /// <summary>
-    /// Checks if two objects are equal. Returns a boolean indicating whether the objects are the same.
-    /// </summary>
-    Equal,
 
-    /// <summary>
-    /// Checks if two values are not equal. Returns true if they are different, false if they are the same.
-    /// </summary>
-    NotEqual,
-
-    /// <summary>
-    /// Checks if a value is greater than another value. Useful for comparisons in conditional statements.
-    /// </summary>
-    GreaterThan,
-
-    /// <summary>
-    /// Checks if a value is greater than or equal to another value. Returns a boolean result based on the comparison.
-    /// </summary>
-    GreaterThanOrEqual,
-
-    /// <summary>
-    /// Compares two values and returns true if the first value is less than the second value. Useful for sorting and
-    /// conditional checks.
-    /// </summary>
-    LessThan,
-
-    /// <summary>
-    /// Compares two values and returns true if the first value is less than or equal to the second value.
-    /// </summary>
-    LessThanOrEqual,
 }
+

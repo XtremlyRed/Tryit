@@ -1,12 +1,7 @@
-﻿using System;
-using System.Collections;
 using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
-using System.Text;
 using System.Windows;
 
 namespace Tryit.Wpf;
@@ -15,12 +10,10 @@ namespace Tryit.Wpf;
 /// Abstract class for converting enum values to their display representations using specified attributes.
 /// </summary>
 /// <typeparam name="TAttribute">Represents an attribute type used to customize the display of enum values.</typeparam>
-public abstract class EnumConverter<TAttribute> : ValueConverterBase<object>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public abstract class EnumConverter<TAttribute> : ValueConverterBase<object, object>
     where TAttribute : Attribute
 {
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    static ConcurrentDictionary<Type, Dictionary<int, string>> enumValueMaps = new();
 
     /// <summary>
     /// An abstract property that returns a function to select a display string based on an optional attribute. The
@@ -50,9 +43,9 @@ public abstract class EnumConverter<TAttribute> : ValueConverterBase<object>
 
         var valueHashCode = value.GetHashCode();
 
-        if (enumValueMaps.TryGetValue(valueType, out var enumMaps) == false)
+        if (EnumConverterHelper.enumValueMaps.TryGetValue(valueType, out var enumMaps) == false)
         {
-            enumValueMaps[valueType] = enumMaps = new Dictionary<int, string>();
+            EnumConverterHelper.enumValueMaps[valueType] = enumMaps = new Dictionary<int, string>();
 
             var fields = valueType.GetFields();
 
@@ -96,3 +89,32 @@ public abstract class EnumConverter<TAttribute> : ValueConverterBase<object>
         return value!;
     }
 }
+
+
+
+internal static class EnumConverterHelper
+{
+    /// <summary>
+    /// A static field that stores the enum value maps value.
+    /// </summary>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    internal static ConcurrentDictionary<Type, Dictionary<int, string>> enumValueMaps = new();
+
+}
+
+
+/// <summary>
+/// Provides a base class for extensions that configure enum value converters.
+/// </summary>
+/// <typeparam name="TConverter">The enum converter type, which uses <typeparamref name="TAttribute"/> and has a public parameterless constructor.</typeparam>
+/// <typeparam name="TAttribute">The attribute type used by the enum converter.</typeparam>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public abstract class EnumConverterExtension<TConverter, TAttribute> : ValueConverterBaseExtension<TConverter, object, object>
+    where TConverter : EnumConverter<TAttribute>, new()
+      where TAttribute : Attribute
+{
+
+}
+
+

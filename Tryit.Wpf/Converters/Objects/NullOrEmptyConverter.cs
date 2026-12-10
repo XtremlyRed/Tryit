@@ -1,13 +1,5 @@
-﻿using System;
-using System.Collections;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Diagnostics;
+﻿using System.Collections;
 using System.Globalization;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using System.Windows;
 
 namespace Tryit.Wpf;
 
@@ -62,10 +54,9 @@ public class NullOrEmptyConverter : TrueFalseConverter<IEnumerable>
 }
 
 /// <summary>
-/// Provides a markup extension that returns a Boolean value indicating whether a given collection is null or contains
-/// no elements.
+/// Provides a markup extension that converts null or empty enumerable values to a configured Boolean value.
 /// </summary>
-/// <remarks>This extension is typically used in XAML to enable conditional logic based on whether a collection is
-/// null or empty. It can be useful for controlling UI visibility or enabling/disabling controls depending on the
-/// presence of data.</remarks>
-public class NullOrEmptyConverterExtension : TrueFalseConverterExtension<NullOrEmptyConverter, IEnumerable> { }
+public class NullOrEmptyConverterExtension : TrueFalseConverterExtension<NullOrEmptyConverter, IEnumerable>
+{
+
+}

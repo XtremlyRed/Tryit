@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -42,7 +42,10 @@ public class TransitioningControl : ContentControl
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private static readonly Random Random = new(Guid.NewGuid().GetHashCode());
 
-    static TransitioningControl()
+    /// <summary>
+    /// Initializes a new instance of the TransitioningControl class.
+    /// </summary>
+        static TransitioningControl()
     {
         // Override the default style key to map to this control's default style.
         DefaultStyleKeyProperty.OverrideMetadata(typeof(TransitioningControl), new FrameworkPropertyMetadata(typeof(TransitioningControl)));

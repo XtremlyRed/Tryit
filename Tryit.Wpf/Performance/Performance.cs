@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
@@ -55,7 +55,10 @@ public static class Performance
 /// scenarios.</remarks>
 public class PerformanceStages : FreezableCollection<PerformanceStage>, ICollection<PerformanceStage>, IList
 {
-    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    /// <summary>
+    /// The field that stores the associated object value.
+    /// </summary>
+        [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly DependencyObject associatedObject;
 
     /// <summary>
@@ -75,7 +78,12 @@ public class PerformanceStages : FreezableCollection<PerformanceStage>, ICollect
         }
     }
 
-    int IList.Add(object? item)
+    /// <summary>
+    /// Executes the add operation.
+    /// </summary>
+    /// <param name="item">The item value supplied to the operation.</param>
+    /// <returns>The result produced by the add operation.</returns>
+        int IList.Add(object? item)
     {
         if (item is not PerformanceStage stage)
         {
@@ -93,7 +101,12 @@ public class PerformanceStages : FreezableCollection<PerformanceStage>, ICollect
 
     }
 
-    private void OnLoaded(object? sender, RoutedEventArgs e)
+    /// <summary>
+    /// Executes the on loaded operation.
+    /// </summary>
+    /// <param name="sender">The sender value supplied to the operation.</param>
+    /// <param name="e">The e value supplied to the operation.</param>
+        private void OnLoaded(object? sender, RoutedEventArgs e)
     {
         if (associatedObject is UIElement element)
         {

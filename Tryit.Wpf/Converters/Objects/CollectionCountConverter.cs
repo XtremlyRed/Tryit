@@ -7,7 +7,7 @@ namespace Tryit.Wpf;
 /// Counts the number of elements in a collection and returns the total count. It handles both ICollection and other
 /// IEnumerable types.
 /// </summary>
-public class CollectionCountConverter : ValueConverterBase<IEnumerable>
+public class CollectionCountConverter : ValueConverterBase<IEnumerable, object>
 {
     /// <summary>
     /// Counts the number of elements in a collection and returns the total count.
@@ -33,4 +33,14 @@ public class CollectionCountConverter : ValueConverterBase<IEnumerable>
 
         return count;
     }
+}
+
+
+
+/// <summary>
+/// Provides collection count conversion as a markup extension.
+/// </summary>
+public class CollectionCountConverterExtension : ValueConverterBaseExtension<CollectionCountConverter, IEnumerable, object>
+{
+
 }

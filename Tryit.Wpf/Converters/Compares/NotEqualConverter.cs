@@ -1,6 +1,4 @@
-﻿using System.Windows;
-
-namespace Tryit.Wpf;
+﻿namespace Tryit.Wpf;
 
 /// <summary>
 /// Initializes a new instance of NotEqualConverter, setting the comparison mode to NotEqual.
@@ -15,7 +13,11 @@ public class NotEqualConverter : CompareConverter
         : base(CompareMode.NotEqual) { }
 }
 
+
 /// <summary>
-/// This extension allows the NotEqualConverter to be used in XAML with a True/False binding, where it will return
+/// Provides a markup extension that creates a converter for checking whether two values are not equal.
 /// </summary>
-public class NotEqualConverterExtension : TrueFalseConverterExtension<NotEqualConverter, IComparable> { }
+public class NotEqualConverterExtension : CompareConverterExtension<NotEqualConverter>
+{
+
+}

@@ -53,38 +53,4 @@ public class OutOfRangeConverter : TrueFalseConverter<object>
         throw new ArgumentException("invalid number type");
     }
 }
-
-/// <summary>
-///
-/// </summary>
-public class OutOfRangeConverterExtension : TrueFalseConverterExtension<OutOfRangeConverter, object>
-{
-    /// <summary>
-    /// 指定范围的最小值。用于判断数值是否在指定范围之外。
-    /// </summary>
-    public double MinValue { get; set; }
-
-    /// <summary>
-    /// 指定范围的最大值。用于判断数值是否在指定范围之外。
-    /// </summary>
-    public double MaxValue { get; set; }
-
-    /// <summary>
-    /// 指定是否包含等于最小值或最大值的情况在范围判断中。
-    /// </summary>
-    public bool IncludeEquals { get; set; }
-
-    /// <summary>
-    /// 创建并配置 <see cref="OutOfRangeConverter"/> 实例，将扩展属性赋值到转换器。
-    /// </summary>
-    /// <returns>配置好的 <see cref="OutOfRangeConverter"/> 实例。</returns>
-    protected override OutOfRangeConverter ProvideValue()
-    {
-        var convert = base.ProvideValue();
-        convert.MaxValue = MaxValue;
-        convert.MinValue = MinValue;
-        convert.IncludeEquals = IncludeEquals;
-
-        return convert;
-    }
-}
+ 

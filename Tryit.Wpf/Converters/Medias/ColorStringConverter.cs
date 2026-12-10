@@ -1,6 +1,4 @@
-﻿using System.Windows;
-using System.Windows.Media;
-using ColorConverter = System.Windows.Media.ColorConverter;
+﻿using ColorConverter = System.Windows.Media.ColorConverter;
 
 namespace Tryit.Wpf;
 
@@ -20,4 +18,12 @@ public class ColorStringConverter : MediaConverter<string, Color>
     {
         return (Color)ColorConverter.ConvertFromString(from);
     }
+}
+
+/// <summary>
+/// Provides a markup extension for converting string values to <see cref="Color"/> values.
+/// </summary>
+public class ColorStringConverterExtension : MediaConverterExtension<ColorStringConverter, string, Color>
+{
+
 }

@@ -1,4 +1,4 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
@@ -202,7 +202,10 @@ public class NotificationService : INotificationService
     /// <param name="Reference">Used to check if the notification host is still valid before displaying the notification.</param>
     record NofityHosted(WeakReference Reference)
     {
-        SemaphoreSlim semaphore = new SemaphoreSlim(1, 1);
+        /// <summary>
+        /// The field that stores the semaphore value.
+        /// </summary>
+                SemaphoreSlim semaphore = new SemaphoreSlim(1, 1);
 
         /// <summary>
         /// Asynchronously displays a notification for a specified duration in a UI element.

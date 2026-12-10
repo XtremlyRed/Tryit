@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using System.Windows.Media;
 
 namespace Tryit.Wpf;
@@ -8,7 +8,10 @@ namespace Tryit.Wpf;
 /// </summary>
 public abstract class ParameterBase
 {
-    [DBA(Never)]
+    /// <summary>
+    /// The field that stores the variable table value.
+    /// </summary>
+        [DBA(Never)]
     Dictionary<string, object> variableTable = new Dictionary<string, object>();
 
     /// <summary>

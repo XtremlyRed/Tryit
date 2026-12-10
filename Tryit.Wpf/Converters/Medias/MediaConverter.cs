@@ -1,7 +1,6 @@
-﻿using System.Collections.Concurrent;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
-using System.Windows;
 
 namespace Tryit.Wpf;
 
@@ -13,7 +12,10 @@ namespace Tryit.Wpf;
 public abstract class MediaConverter<From, To> : IValueConverter
     where From : notnull
 {
-    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    /// <summary>
+    /// A static field that stores the storages value.
+    /// </summary>
+        [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private static readonly ConcurrentDictionary<From, To> storages = new();
 
     /// <summary>
@@ -65,4 +67,40 @@ public abstract class MediaConverter<From, To> : IValueConverter
     /// <param name="from"></param>
     /// <returns></returns>
     protected abstract To ConvertFrom(From from);
+}
+
+
+
+/// <summary>
+/// Provides a markup extension for creating media converter instances.
+/// </summary>
+/// <typeparam name="TConverter">The media converter type.</typeparam>
+/// <typeparam name="From">The source media value type.</typeparam>
+/// <typeparam name="To">The target media value type.</typeparam>
+[EditorBrowsable(EditorBrowsableState.Never)]
+public abstract class MediaConverterExtension<TConverter, From, To> : MarkupExtension
+    where TConverter : MediaConverter<From, To>, new()
+  where From : notnull
+{
+
+    /// <summary>
+    /// Returns the current instance of the object.
+    /// </summary>
+    /// <param name="serviceProvider">Provides access to services that can be used to retrieve additional information or functionality.</param>
+    /// <returns>Returns the instance of the object itself.</returns>
+    public sealed override object ProvideValue(IServiceProvider serviceProvider)
+    {
+        return ProvideValue();
+    }
+
+    /// <summary>
+    /// Returns the current instance of the object.
+    /// </summary>
+    /// <returns>Returns the instance of the object itself.</returns>
+    protected virtual TConverter ProvideValue()
+    {
+        return new TConverter()
+        {
+        };
+    }
 }

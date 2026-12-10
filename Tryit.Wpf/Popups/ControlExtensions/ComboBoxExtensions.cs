@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -251,7 +251,10 @@ public static class ComboBoxExtensions
     /// </summary>
     public class DisplayItem
     {
-        [DBA(Never)]
+        /// <summary>
+        /// The field that stores the hash code value.
+        /// </summary>
+                [DBA(Never)]
         int hashCode;
 
         /// <summary>

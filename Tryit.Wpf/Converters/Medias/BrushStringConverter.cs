@@ -1,6 +1,5 @@
 ﻿namespace Tryit.Wpf;
 
-using System.Windows;
 using System.Windows.Media;
 
 /// <summary>
@@ -25,4 +24,13 @@ public class BrushStringConverter : MediaConverter<string, Brush>
     {
         return (Brush)brushConverter.ConvertFrom(from)!;
     }
+}
+
+
+/// <summary>
+/// Provides an extension for converting string values to <see cref="Brush"/> instances.
+/// </summary>
+public class BrushStringConverterExtension : MediaConverterExtension<BrushStringConverter, string, Brush>
+{
+
 }

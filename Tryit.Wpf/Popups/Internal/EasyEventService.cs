@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -58,7 +58,11 @@ internal class EasyEvent<T>
     /// <param name="Context">This parameter provides a synchronization context for executing the action, allowing for thread-safe operations.</param>
     private record Subscription<TE>(Action<TE> Subscribe, SynchronizationContext? Context)
     {
-        public void Invoke(TE parameter)
+        /// <summary>
+        /// Executes the invoke operation.
+        /// </summary>
+        /// <param name="parameter">The parameter value supplied to the operation.</param>
+                public void Invoke(TE parameter)
         {
             Subscribe(parameter);
         }
