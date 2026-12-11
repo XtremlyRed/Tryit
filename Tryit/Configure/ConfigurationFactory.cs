@@ -8,7 +8,7 @@ namespace Tryit;
 /// Creates and manages cached <see cref="IConfiguration"/> instances for XML configuration files.
 /// </summary>
 /// <remarks>
-/// Configurations are cached by the fully qualified path returned by <see cref="FileInfo.FullName"/>.
+/// Configurations are cached by the fully qualified path returned by <see cref="FileInfo"/>.
 /// Calling <see cref="GetConfiguration(string, bool, bool)"/> with the same normalized path can reuse the
 /// existing instance, while an explicit reload or a disposed instance causes a new instance to be created.
 /// </remarks>
@@ -19,7 +19,7 @@ public static class ConfigurationFactory
     /// </summary>
     /// <remarks>
     /// A concurrent dictionary permits cache lookups and updates to occur safely from multiple threads.
-    /// Relative, absolute, and differently spelled paths that resolve to the same <see cref="FileInfo.FullName"/>
+    /// Relative, absolute, and differently spelled paths that resolve to the same <see cref="FileInfo"/>
     /// share the same cached entry.
     /// </remarks>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]

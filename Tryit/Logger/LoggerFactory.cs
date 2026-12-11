@@ -77,7 +77,7 @@ public static class LoggerFactory
     /// Gets a logger that appends records directly to the specified file instead of a category directory.
     /// </summary>
     /// <remarks>
-    /// The logger is cached by the derived host label and <see cref="FileInfo.FullName"/>. The target directory
+    /// The logger is cached by the derived host label and <see cref="FileInfo"/>. The target directory
     /// is created by the file writer when the logger is first requested.
     /// </remarks>
     /// <typeparam name="T">The type of the host value used to derive the log record's host label.</typeparam>

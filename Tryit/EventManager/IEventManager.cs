@@ -95,7 +95,7 @@ public interface IAsyncEvent<TEvent>
     /// <param name="channel">Specifies the destination for the event to be published.</param>
     /// <param name="event">Represents the event data that will be sent to the specified channel.</param>
     /// <returns>Returns a task that represents the asynchronous operation.</returns>
-    Task PublishAsync(string channel, TEvent @event);
+    TaskEx PublishAsync(string channel, TEvent @event);
 }
 
 /// <summary>

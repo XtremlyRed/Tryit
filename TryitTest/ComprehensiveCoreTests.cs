@@ -1,7 +1,4 @@
-using System.Collections;
-using System.Collections.Specialized;
 using System.ComponentModel;
-using System.Threading;
 using Tryit;
 
 namespace TryitTest;
@@ -12,19 +9,17 @@ public class ComprehensiveCoreTests
 {
     private sealed class NotifyItem : INotifyPropertyChanged
     {
-        private int value;
-
         public int Value
         {
-            get => value;
+            get;
             set
             {
-                if (this.value == value)
+                if (field == value)
                 {
                     return;
                 }
 
-                this.value = value;
+                field = value;
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Value)));
             }
         }
@@ -35,7 +30,7 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public void EventManager_GetEvent_ReturnsSameInstanceForType()
     {
-        var manager = new EventManager();
+        EventManager manager = new();
         Assert.AreSame(manager.GetEvent<string>(), manager.GetEvent<string>());
         Assert.AreNotEqual<object>(manager.GetEvent<string>(), manager.GetEvent<int>());
     }
@@ -43,7 +38,7 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public void EventManager_GetAsyncEvent_ReturnsSameInstanceForType()
     {
-        var manager = new EventManager();
+        EventManager manager = new();
         Assert.AreSame(manager.GetAsyncEvent<string>(), manager.GetAsyncEvent<string>());
         Assert.AreNotEqual<object>(manager.GetAsyncEvent<string>(), manager.GetAsyncEvent<int>());
     }
@@ -51,7 +46,7 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public void Event_PublishInvokesSubscribedHandler()
     {
-        var eventSource = new Event<string>();
+        Event<string> eventSource = new();
         string? received = null;
         using var subscription = eventSource.Subscribe(value => received = value);
 
@@ -63,7 +58,7 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public void Event_ChannelPublishDoesNotReachOtherChannel()
     {
-        var eventSource = new Event<int>();
+        Event<int> eventSource = new();
         int received = 0;
         using var subscription = eventSource.Subscribe("one", value => received = value);
 
@@ -75,7 +70,7 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public void Event_UnsubscribeStopsNotifications()
     {
-        var eventSource = new Event<int>();
+        Event<int> eventSource = new();
         int callCount = 0;
         var subscription = eventSource.Subscribe(value => callCount += value);
 
@@ -88,7 +83,7 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public async Task AsyncEvent_PublishAsyncInvokesSubscriber()
     {
-        var eventSource = new AsyncEvent<int>();
+        AsyncEvent<int> eventSource = new();
         int received = 0;
         using var subscription = eventSource.Subscribe(async value =>
         {
@@ -104,7 +99,7 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public async Task AsyncEvent_ChannelPublishAsyncOnlyUsesMatchingChannel()
     {
-        var eventSource = new AsyncEvent<string>();
+        AsyncEvent<string> eventSource = new();
         string received = "";
         using var subscription = eventSource.Subscribe("target", async value =>
         {
@@ -155,7 +150,7 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public void Enumerable_IndexOfFindsListAndEnumerableMatches()
     {
-        var list = new List<string> { "zero", "one", "two" };
+        List<string> list = new() { "zero", "one", "two" };
         IEnumerable<string> enumerable = list.Where(_ => true);
 
         Assert.AreEqual(1, list.IndexOf(value => value == "one"));
@@ -222,7 +217,7 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public void DateTime_BeginAndEndMethodsMatchBoundaries()
     {
-        var value = new DateTime(2024, 6, 15, 13, 27, 42, 123);
+        DateTime value = new(2024, 6, 15, 13, 27, 42, 123);
 
         Assert.AreEqual(new DateTime(2024, 6, 15, 13, 27, 0), value.GetMinuteBegin());
         Assert.AreEqual(new DateTime(2024, 6, 15, 13, 27, 59, 999), value.GetMinuteEnd());
@@ -235,7 +230,7 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public void DateTime_MonthAndYearBoundariesAreCorrect()
     {
-        var value = new DateTime(2024, 2, 15, 10, 20, 30);
+        DateTime value = new(2024, 2, 15, 10, 20, 30);
 
         Assert.AreEqual(new DateTime(2024, 2, 1), value.GetMonthBegin());
         Assert.AreEqual(new DateTime(2024, 2, 29, 23, 59, 59, 999), value.GetMonthEnd());
@@ -259,7 +254,7 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public void SyncNotify_WaitAsyncReceivesNotifiedItem()
     {
-        var notify = new SyncNotify<int>();
+        SyncNotify<int> notify = new();
         var waitTask = notify.WaitAsync();
 
         notify.Notify(42);
@@ -270,7 +265,7 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public async Task SyncNotify_MultipleItemsPreserveQueueOrder()
     {
-        var notify = new SyncNotify<string>();
+        SyncNotify<string> notify = new();
 
         notify.Notify("first");
         notify.Notify("second");
@@ -282,23 +277,23 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public async Task SyncNotify_AsyncWaitAndNotifyWithTimeout()
     {
-        var notify = new SyncNotify<Guid>();
-        var value = Guid.NewGuid();
+        SyncNotify<Guid> notify = new();
+        Guid value = Guid.NewGuid();
         var waitTask = notify.WaitAsync();
 
         notify.Notify(value);
-
-        Task completed = await Task.WhenAny(waitTask, Task.Delay(TimeSpan.FromSeconds(1)));
-        Assert.AreSame(waitTask, completed);
+        var ttt = waitTask.AsTask();
+        Task completed = await Task.WhenAny(ttt, Task.Delay(TimeSpan.FromSeconds(1)));
+        Assert.AreSame(ttt, completed);
         Assert.AreEqual(value, await waitTask);
     }
 
     [TestMethod]
     public void PerceivableCollector_AddAndClearRaiseCountNotifications()
     {
-        var collector = new PerceivableChangedCollector<int>();
-        var names = new List<string?>();
-        collector.PerceivedChanged += name => names.Add(name);
+        PerceivableChangedCollector<int> collector = new();
+        List<string?> names = new();
+        collector.PerceivedChanged += names.Add;
 
         collector.Add(1);
         collector.Clear();
@@ -309,8 +304,8 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public void PerceivableCollector_PropertyChangeRaisesPropertyNotification()
     {
-        var item = new NotifyItem();
-        var collector = new PerceivableChangedCollector<NotifyItem>();
+        NotifyItem item = new();
+        PerceivableChangedCollector<NotifyItem> collector = new();
         string? changedProperty = null;
         collector.PerceivedChanged += name => changedProperty = name;
 
@@ -323,8 +318,8 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public void PerceivableCollector_DisabledPropertyNotificationsAreIgnored()
     {
-        var item = new NotifyItem();
-        var collector = new PerceivableChangedCollector<NotifyItem> { EnablePropertyChangedNotify = false };
+        NotifyItem item = new();
+        PerceivableChangedCollector<NotifyItem> collector = new() { EnablePropertyChangedNotify = false };
         int notificationCount = 0;
         collector.PerceivedChanged += _ => notificationCount++;
 
@@ -338,8 +333,8 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public void PerceivableCollector_RemoveDetachesPropertyNotifications()
     {
-        var item = new NotifyItem();
-        var collector = new PerceivableChangedCollector<NotifyItem> { item };
+        NotifyItem item = new();
+        PerceivableChangedCollector<NotifyItem> collector = new() { item };
         int notificationCount = 0;
         collector.PerceivedChanged += _ => notificationCount++;
 
@@ -353,10 +348,10 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public void ThreadPoolExtensions_ActionOverloadsInvokeCallbacks()
     {
-        using var oneReady = new ManualResetEventSlim();
-        using var twoReady = new ManualResetEventSlim();
+        using ManualResetEventSlim oneReady = new();
+        using ManualResetEventSlim twoReady = new();
 
-        ThreadPoolExtensions.QueueUserWorkItem(() => oneReady.Set());
+        ThreadPoolExtensions.QueueUserWorkItem(oneReady.Set);
         ThreadPoolExtensions.QueueUserWorkItem(5, value =>
         {
             Assert.AreEqual(5, value);
@@ -370,8 +365,8 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public void ThreadPoolExtensions_TwoAndThreeArgumentOverloadsInvokeCallbacks()
     {
-        using var twoReady = new ManualResetEventSlim();
-        using var threeReady = new ManualResetEventSlim();
+        using ManualResetEventSlim twoReady = new();
+        using ManualResetEventSlim threeReady = new();
 
         ThreadPoolExtensions.QueueUserWorkItem(2, 3, (a, b) =>
         {
@@ -408,9 +403,9 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public void ThreadPoolExtensions_NullCallbackThrowsArgumentNullException()
     {
-        Assert.ThrowsException<ArgumentNullException>(() => ThreadPoolExtensions.QueueUserWorkItem((Action)null!));
-        Assert.ThrowsException<ArgumentNullException>(() => ThreadPoolExtensions.QueueUserWorkItem(1, (Action<int>)null!));
-        Assert.ThrowsException<ArgumentNullException>(() => ThreadPoolExtensions.QueueUserWorkItemAsync((Func<Task>)null!));
+        Assert.ThrowsException<ArgumentNullException>(() => ThreadPoolExtensions.QueueUserWorkItem(null!));
+        Assert.ThrowsException<ArgumentNullException>(() => ThreadPoolExtensions.QueueUserWorkItem(1, null!));
+        Assert.ThrowsException<ArgumentNullException>(() => ThreadPoolExtensions.QueueUserWorkItemAsync(null!));
     }
 
     [TestMethod]
