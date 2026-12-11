@@ -1,12 +1,11 @@
-using System.Collections;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
 using System.Windows.Media;
-using System.Windows.Threading;
 using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Tryit.Wpf;
 using Tryit.Wpf.Threading;
@@ -21,7 +20,7 @@ public class ComprehensiveWpfTests
     [DataRow(false, "false")]
     public void BooleanConverter_Convert_ReturnsTrueAndFalseValues(bool input, string expected)
     {
-        var converter = new BooleanConverter { True = "true", False = "false" };
+        BooleanConverter converter = new() { True = "true", False = "false" };
         var actual = ((IValueConverter)converter).Convert(input, typeof(object), null, CultureInfo.InvariantCulture);
         Assert.AreEqual(expected, actual);
     }
@@ -29,23 +28,29 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void BooleanConverter_Convert_InvalidInputThrows()
     {
-        var converter = new BooleanConverter();
-        Assert.ThrowsException<ArgumentException>(() =>
-            ((IValueConverter)converter).Convert("yes", typeof(object), null, CultureInfo.InvariantCulture));
+        BooleanConverter converter = new();
+        Assert.ThrowsException<ArgumentException>(() => ((IValueConverter)converter).Convert("yes", typeof(object), null, CultureInfo.InvariantCulture));
     }
 
     [TestMethod]
     public void BooleanConverterExtension_ProvideValue_ReturnsConverter()
     {
-        var extension = new BooleanConverterExtension { True = 1, False = 0 };
-        var converter = (BooleanConverter)extension.ProvideValue(null!);
+        BooleanConverterExtension extension = new() { True = 1, False = 0 };
+        BooleanConverter converter = (BooleanConverter)extension.ProvideValue(null!);
         Assert.AreEqual(1, ((IValueConverter)converter).Convert(true, typeof(object), null, CultureInfo.InvariantCulture));
     }
 
     [TestMethod]
     public void InRangeConverter_IncludeEqualsTrueAcceptsBoundaries()
     {
-        var converter = new InRangeConverter { MinValue = 10, MaxValue = 20, IncludeEquals = true, True = true, False = false };
+        InRangeConverter converter = new()
+        {
+            MinValue = 10,
+            MaxValue = 20,
+            IncludeEquals = true,
+            True = true,
+            False = false,
+        };
         Assert.IsTrue((bool)((IValueConverter)converter).Convert(10, typeof(object), null, CultureInfo.InvariantCulture)!);
         Assert.IsTrue((bool)((IValueConverter)converter).Convert(20, typeof(object), null, CultureInfo.InvariantCulture)!);
     }
@@ -53,7 +58,14 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void InRangeConverter_IncludeEqualsFalseRejectsBoundaries()
     {
-        var converter = new InRangeConverter { MinValue = 10, MaxValue = 20, IncludeEquals = false, True = true, False = false };
+        InRangeConverter converter = new()
+        {
+            MinValue = 10,
+            MaxValue = 20,
+            IncludeEquals = false,
+            True = true,
+            False = false,
+        };
         Assert.IsFalse((bool)((IValueConverter)converter).Convert(10, typeof(object), null, CultureInfo.InvariantCulture)!);
         Assert.IsFalse((bool)((IValueConverter)converter).Convert(20, typeof(object), null, CultureInfo.InvariantCulture)!);
     }
@@ -61,30 +73,57 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void InRangeConverter_InvalidTypeThrowsArgumentException()
     {
-        var converter = new InRangeConverter();
-        Assert.ThrowsException<ArgumentException>(() =>
-            ((IValueConverter)converter).Convert("10", typeof(object), null, CultureInfo.InvariantCulture));
+        InRangeConverter converter = new();
+        Assert.ThrowsException<ArgumentException>(() => ((IValueConverter)converter).Convert("10", typeof(object), null, CultureInfo.InvariantCulture));
     }
 
     [TestMethod]
     public void OutOfRangeConverter_RejectsValuesInsideRange()
     {
-        var converter = new OutOfRangeConverter { MinValue = 1, MaxValue = 5, IncludeEquals = true, True = true, False = false };
+        OutOfRangeConverter converter = new()
+        {
+            MinValue = 1,
+            MaxValue = 5,
+            IncludeEquals = true,
+            True = true,
+            False = false,
+        };
         Assert.IsFalse((bool)((IValueConverter)converter).Convert(3, typeof(object), null, CultureInfo.InvariantCulture)!);
     }
 
     [TestMethod]
     public void OutOfRangeConverter_AcceptsValuesOutsideRange()
     {
-        var converter = new OutOfRangeConverter { MinValue = 1, MaxValue = 5, IncludeEquals = true, True = true, False = false };
+        OutOfRangeConverter converter = new()
+        {
+            MinValue = 1,
+            MaxValue = 5,
+            IncludeEquals = true,
+            True = true,
+            False = false,
+        };
         Assert.IsTrue((bool)((IValueConverter)converter).Convert(6, typeof(object), null, CultureInfo.InvariantCulture)!);
     }
 
     [TestMethod]
     public void OutOfRangeConverter_BoundaryRulesAreApplied()
     {
-        var inclusive = new OutOfRangeConverter { MinValue = 1, MaxValue = 5, IncludeEquals = true, True = true, False = false };
-        var exclusive = new OutOfRangeConverter { MinValue = 1, MaxValue = 5, IncludeEquals = false, True = true, False = false };
+        OutOfRangeConverter inclusive = new()
+        {
+            MinValue = 1,
+            MaxValue = 5,
+            IncludeEquals = true,
+            True = true,
+            False = false,
+        };
+        OutOfRangeConverter exclusive = new()
+        {
+            MinValue = 1,
+            MaxValue = 5,
+            IncludeEquals = false,
+            True = true,
+            False = false,
+        };
         Assert.IsFalse((bool)((IValueConverter)inclusive).Convert(1, typeof(object), null, CultureInfo.InvariantCulture)!);
         Assert.IsTrue((bool)((IValueConverter)exclusive).Convert(1, typeof(object), null, CultureInfo.InvariantCulture)!);
     }
@@ -92,7 +131,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void NotNullConverter_NullAndNonNullAreDistinguished()
     {
-        var converter = new NotNullConverter { True = "yes", False = "no" };
+        NotNullConverter converter = new() { True = "yes", False = "no" };
         Assert.AreEqual("yes", ((IValueConverter)converter).Convert(new object(), typeof(object), null, CultureInfo.InvariantCulture));
         Assert.AreEqual("no", ((IValueConverter)converter).Convert(null, typeof(object), null, CultureInfo.InvariantCulture));
     }
@@ -103,14 +142,14 @@ public class ComprehensiveWpfTests
     [DataRow(null)]
     public void NullOrWhiteSpaceConverter_EmptyAndWhitespaceReturnTrue(string? input)
     {
-        var converter = new NullOrWhiteSpaceConverter { True = true, False = false };
+        NullOrWhiteSpaceConverter converter = new() { True = true, False = false };
         Assert.IsTrue((bool)((IValueConverter)converter).Convert(input, typeof(object), null, CultureInfo.InvariantCulture)!);
     }
 
     [TestMethod]
     public void NotNullOrWhiteSpaceConverter_TextAndWhitespaceAreDistinguished()
     {
-        var converter = new NotNullOrWhiteSpaceConverter { True = true, False = false };
+        NotNullOrWhiteSpaceConverter converter = new() { True = true, False = false };
         Assert.IsTrue((bool)((IValueConverter)converter).Convert("text", typeof(object), null, CultureInfo.InvariantCulture)!);
         Assert.IsFalse((bool)((IValueConverter)converter).Convert("  ", typeof(object), null, CultureInfo.InvariantCulture)!);
     }
@@ -118,7 +157,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void NullOrEmptyConverter_CollectionAndNullAreEmpty()
     {
-        var converter = new NullOrEmptyConverter { True = true, False = false };
+        NullOrEmptyConverter converter = new() { True = true, False = false };
         Assert.IsTrue((bool)((IValueConverter)converter).Convert(Array.Empty<int>(), typeof(object), null, CultureInfo.InvariantCulture)!);
         Assert.IsTrue((bool)((IValueConverter)converter).Convert(null, typeof(object), null, CultureInfo.InvariantCulture)!);
     }
@@ -126,7 +165,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void CollectionCountConverter_NullAndEmptyReturnZero()
     {
-        var converter = new CollectionCountConverter();
+        CollectionCountConverter converter = new();
         Assert.AreEqual(0, ((IValueConverter)converter).Convert(null, typeof(object), null, CultureInfo.InvariantCulture));
         Assert.AreEqual(0, ((IValueConverter)converter).Convert(Array.Empty<int>(), typeof(object), null, CultureInfo.InvariantCulture));
     }
@@ -134,14 +173,14 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void CollectionCountConverter_CollectionReturnsElementCount()
     {
-        var converter = new CollectionCountConverter();
+        CollectionCountConverter converter = new();
         Assert.AreEqual(3, ((IValueConverter)converter).Convert(new[] { 1, 2, 3 }, typeof(object), null, CultureInfo.InvariantCulture));
     }
 
     [TestMethod]
     public void CompositeConverter_ProcessesConvertersInOrder()
     {
-        var converter = new CompositeConverter();
+        CompositeConverter converter = new();
         converter.Converters.Add(new FuncConverter((value, _, _, _) => value + "-one"));
         converter.Converters.Add(new FuncConverter((value, _, _, _) => value + "-two"));
         Assert.AreEqual("start-one-two", ((IValueConverter)converter).Convert("start", typeof(string), null, CultureInfo.InvariantCulture));
@@ -150,7 +189,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void CompositeConverter_EmptyCollectionReturnsOriginalValue()
     {
-        var converter = new CompositeConverter();
+        CompositeConverter converter = new();
         Assert.AreEqual("unchanged", ((IValueConverter)converter).Convert("unchanged", typeof(string), null, CultureInfo.InvariantCulture));
     }
 
@@ -159,8 +198,8 @@ public class ComprehensiveWpfTests
     {
         var fourArgument = FuncConverter.Create((value, _, _, culture) => $"{value}-{culture.Name}");
         var threeArgument = FuncConverter.Create((value, _, _) => value + "-3");
-        Assert.AreEqual("X-", ((IValueConverter)fourArgument).Convert("X", typeof(string), null, CultureInfo.InvariantCulture));
-        Assert.AreEqual("Y-3", ((IValueConverter)threeArgument).Convert("Y", typeof(string), null, CultureInfo.InvariantCulture));
+        Assert.AreEqual("X-", fourArgument.Convert("X", typeof(string), null, CultureInfo.InvariantCulture));
+        Assert.AreEqual("Y-3", threeArgument.Convert("Y", typeof(string), null, CultureInfo.InvariantCulture));
     }
 
     [TestMethod]
@@ -204,7 +243,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void PrintConverter_DefaultPrintableReturnsOriginalValue()
     {
-        var converter = new PrintConverter { Printable = false };
+        PrintConverter converter = new() { Printable = false };
         Assert.AreSame("value", ((IValueConverter)converter).Convert("value", typeof(string), null, CultureInfo.InvariantCulture));
     }
 
@@ -212,7 +251,7 @@ public class ComprehensiveWpfTests
     public void PrintConverter_PrintableUsesCustomFormatter()
     {
         PrintConverter.SetObjectToStringConverter(value => $"formatted:{value}");
-        var converter = new PrintConverter { Printable = true };
+        PrintConverter converter = new() { Printable = true };
         Assert.AreSame("value", ((IValueConverter)converter).Convert("value", typeof(string), null, CultureInfo.InvariantCulture));
         Assert.AreSame("value", ((IValueConverter)converter).ConvertBack("value", typeof(string), null, CultureInfo.InvariantCulture));
     }
@@ -220,7 +259,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void PrintConverter_NullValueReturnsWithoutThrowing()
     {
-        var converter = new PrintConverter { Printable = true };
+        PrintConverter converter = new() { Printable = true };
         Assert.IsNull(((IValueConverter)converter).Convert(null, typeof(object), null, CultureInfo.InvariantCulture));
     }
 
@@ -260,7 +299,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void TransformGroup_TryAddAddsAndFindsTransform()
     {
-        var transforms = new TransformGroup();
+        TransformGroup transforms = new();
         Assert.IsTrue(transforms.TryAdd<ScaleTransform>());
         Assert.IsFalse(transforms.TryAdd<ScaleTransform>());
         Assert.IsTrue(transforms.TryIndexOf<ScaleTransform>(out int index));
@@ -270,7 +309,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void TransformGroup_TryIndexOfMissingTransformReturnsFalse()
     {
-        var transforms = new TransformGroup();
+        TransformGroup transforms = new();
         Assert.IsFalse(transforms.TryIndexOf<RotateTransform>(out int index));
         Assert.AreEqual(-1, index);
     }
@@ -278,7 +317,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void VisualTransform_TryAppendCreatesTransformGroupAndAddsTransform()
     {
-        var element = new Border();
+        Border element = new();
         Assert.IsTrue(element.TryAppend<ScaleTransform>(out int index));
         Assert.IsTrue(index >= 0);
         Assert.IsInstanceOfType(element.RenderTransform, typeof(TransformGroup));
@@ -287,7 +326,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void VisualTransform_TryAppendFactoryAndExistingTransformWork()
     {
-        var element = new Border();
+        Border element = new();
         Assert.IsTrue(element.TryAppend(() => new RotateTransform(45), out int index));
         Assert.IsTrue(index >= 0);
         Assert.IsTrue(element.TryAppend<RotateTransform>(() => new RotateTransform(), out int existingIndex));
@@ -297,7 +336,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void VisualTransform_TryIndexFindsAndRejectsMissingTransform()
     {
-        var element = new Border();
+        Border element = new();
         element.TryAppend<ScaleTransform>(out _);
         Assert.IsTrue(element.TryIndex<ScaleTransform>(out int index));
         Assert.IsTrue(index >= 0);
@@ -308,8 +347,8 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void PopupAttachedProperties_StoreTemplateAndHostedName()
     {
-        var host = new AdornerDecorator();
-        var template = new DataTemplate();
+        AdornerDecorator host = new();
+        DataTemplate template = new();
         PopupService.SetPopupTemplate(host, template);
         PopupService.SetHostedName(host, "popup-host");
         Assert.AreSame(template, PopupService.GetPopupTemplate(host));
@@ -319,7 +358,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void PopupAttachedProperties_MainHostedFlagRoundTrips()
     {
-        var host = new AdornerDecorator();
+        AdornerDecorator host = new();
         PopupService.SetIsMainHosted(host, true);
         Assert.IsTrue(PopupService.GetIsMainHosted(host));
         PopupService.SetIsMainHosted(host, false);
@@ -329,8 +368,8 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void NotificationAttachedProperties_StoreTemplateAndHostData()
     {
-        var host = new AdornerDecorator();
-        var template = new DataTemplate();
+        AdornerDecorator host = new();
+        DataTemplate template = new();
         NotificationService.SetNotificationTemplate(host, template);
         NotificationService.SetHostedName(host, "notify-host");
         Assert.AreSame(template, NotificationService.GetNotificationTemplate(host));
@@ -340,7 +379,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void NotificationAttachedProperties_MainHostedFlagRoundTrips()
     {
-        var host = new AdornerDecorator();
+        AdornerDecorator host = new();
         NotificationService.SetIsMainHosted(host, true);
         Assert.IsTrue(NotificationService.GetIsMainHosted(host));
         NotificationService.SetIsMainHosted(host, false);
@@ -350,7 +389,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void ComboBoxAttachedProperties_SetAndGetEnumValue()
     {
-        var comboBox = new ComboBox();
+        ComboBox comboBox = new();
         ComboBoxExtensions.SetEnumValue(comboBox, 42);
         Assert.AreEqual(42, ComboBoxExtensions.GetEnumValue(comboBox));
     }
@@ -358,7 +397,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void ComboBoxAttachedProperties_SetAndGetEnumTypeAndIgnores()
     {
-        var comboBox = new ComboBox();
+        ComboBox comboBox = new();
         var ignores = new[] { 1, 2 };
         ComboBoxExtensions.SetEnumType(comboBox, typeof(DayOfWeek));
         ComboBoxExtensions.SetIgnores(comboBox, ignores);
@@ -369,19 +408,19 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void ColumnGrid_DependencyPropertiesRoundTrip()
     {
-        var grid = new ColumnGrid { ItemWidth = 240 };
+        ColumnGrid grid = new() { ItemWidth = 240 };
         Assert.AreEqual(240d, grid.ItemWidth);
     }
 
     [TestMethod]
     public void EnumComboBox_DependencyPropertiesRoundTrip()
     {
-        var comboBox = new EnumComboBox
+        EnumComboBox comboBox = new()
         {
             EnumType = typeof(DayOfWeek),
             EnumValue = DayOfWeek.Monday,
             EmptyValue = "None",
-            IgnoreValues = new[] { DayOfWeek.Sunday }
+            IgnoreValues = new[] { DayOfWeek.Sunday },
         };
         Assert.AreEqual(typeof(DayOfWeek), comboBox.EnumType);
         Assert.AreEqual(DayOfWeek.Monday, comboBox.EnumValue);
@@ -392,7 +431,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void AnimationExtensions_DurationRejectsNonPositiveValues()
     {
-        var element = new Border();
+        Border element = new();
         var builder = element.Animation().Property<double>(FrameworkElement.WidthProperty);
         Assert.ThrowsException<ArgumentOutOfRangeException>(() => builder.Duration(0));
         Assert.ThrowsException<ArgumentOutOfRangeException>(() => builder.Duration(-1));
@@ -401,7 +440,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void AnimationExtensions_DurationAcceptsPositiveValue()
     {
-        var element = new Border();
+        Border element = new();
         var builder = element.Animation().Property<double>(FrameworkElement.WidthProperty);
         Assert.AreSame(builder, builder.Duration(250));
         Assert.IsNotNull(builder.Build());
@@ -410,8 +449,8 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void AnimationExtensions_BrushPropertyRejectsFrozenBrush()
     {
-        var border = new Border { Background = new SolidColorBrush(Color.FromArgb(255, 1, 2, 3)) };
-        var brush = (SolidColorBrush)border.Background;
+        Border border = new() { Background = new SolidColorBrush(Color.FromArgb(255, 1, 2, 3)) };
+        SolidColorBrush brush = (SolidColorBrush)border.Background;
         brush.Freeze();
         var selector = border.Animation();
         Assert.ThrowsException<NotSupportedException>(() => selector.BrushProperty(item => item.Background));
@@ -450,7 +489,6 @@ public class ComprehensiveWpfTests
         var second = new PopupContextBuilder().Build();
         Assert.AreSame(first, first);
         Assert.AreNotEqual(first, second);
-        Assert.IsTrue(first == first);
         Assert.IsTrue(first != second);
     }
 
@@ -466,11 +504,7 @@ public class ComprehensiveWpfTests
     [TestMethod]
     public void PopupContext_DictionaryConversionCreatesContext()
     {
-        Dictionary<ButtonResult, string> values = new()
-        {
-            [ButtonResult.Yes] = "Yes",
-            [ButtonResult.No] = "No"
-        };
+        Dictionary<ButtonResult, string> values = new() { [ButtonResult.Yes] = "Yes", [ButtonResult.No] = "No" };
         PopupContext? context = values;
         Assert.IsNotNull(context);
     }

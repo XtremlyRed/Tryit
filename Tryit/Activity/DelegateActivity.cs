@@ -46,13 +46,7 @@ public class FuncTaskActivity : Activity
     /// <remarks>
     /// Any exception produced by the delegate is propagated through the returned task.
     /// </remarks>
-    public override async
-#if NETSTANDARD2_0 || NETCOREAPP3_1
-    Task
-#else
-    ValueTask
-#endif
-    RunAsync(IContext context)
+    public override async TaskEx RunAsync(IContext context)
     {
         await funcTask(context).ConfigureAwait(false);
     }
@@ -102,22 +96,10 @@ public class ActionActivity : Activity
     /// <remarks>
     /// Exceptions thrown by the delegate are propagated directly to the caller before the completed task is returned.
     /// </remarks>
-    public override
-#if NETSTANDARD2_0 || NETCOREAPP3_1
-    Task
-#else
-    ValueTask
-#endif
-
-    RunAsync(IContext context)
+    public override TaskEx RunAsync(IContext context)
     {
         action(context);
 
-#if NETSTANDARD2_0 || NETCOREAPP3_1
-        return Task.CompletedTask;
-#else
-        return ValueTask.CompletedTask;
-
-#endif
+        return TaskEx.CompletedTask;
     }
 }

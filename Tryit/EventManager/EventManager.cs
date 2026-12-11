@@ -13,13 +13,13 @@ public class EventManager : IEventManager
     /// The field that stores the async events value.
     /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    private readonly List<object> asyncEvents = new List<object>();
+    private readonly List<object> asyncEvents = [];
 
     /// <summary>
     /// The field that stores the sync events value.
     /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    private readonly List<object> syncEvents = new List<object>();
+    private readonly List<object> syncEvents = [];
 
     /// <summary>
     /// Retrieves or creates an asynchronous event of a specified type.
@@ -28,7 +28,7 @@ public class EventManager : IEventManager
     /// <returns>An instance of an asynchronous event for the specified type.</returns>
     public IAsyncEvent<T> GetAsyncEvent<T>()
     {
-        if (TryFind<T>(asyncEvents, out var asyncEvent) == false)
+        if (TryFind<T>(asyncEvents, out IAsyncEvent<T>? asyncEvent) == false)
         {
             lock (this)
             {
@@ -65,7 +65,7 @@ public class EventManager : IEventManager
     /// <returns>Returns an instance of the event for the specified type.</returns>
     public IEvent<T> GetEvent<T>()
     {
-        if (TryFind<T>(syncEvents, out var syncEvent) == false)
+        if (TryFind<T>(syncEvents, out IEvent<T>? syncEvent) == false)
         {
             lock (this)
             {
@@ -136,7 +136,7 @@ public class Event<T> : IEvent<T>
 
         if (eventMaps.TryGetValue(channel, out List<object>? subs) == false)
         {
-            eventMaps[channel] = subs = new List<object>();
+            eventMaps[channel] = subs = [];
         }
 
         for (int i = subs.Count - 1; i >= 0; i--)
@@ -179,7 +179,7 @@ public class Event<T> : IEvent<T>
 
         if (eventMaps.TryGetValue(channel, out List<object>? subs) == false)
         {
-            eventMaps[channel] = subs = new List<object>();
+            eventMaps[channel] = subs = [];
         }
 
         Subscription<T> sub = new(channel, subscribe, threadPolicy, SynchronizationContext.Current);
@@ -251,7 +251,7 @@ public class AsyncEvent<T> : IAsyncEvent<T>
     /// </summary>
     /// <param name="event">The event to be published to the specified channel.</param>
     /// <returns>This method returns a Task representing the asynchronous operation.</returns>
-    public async Task PublishAsync(T @event)
+    public async TaskEx PublishAsync(T @event)
     {
         await PublishAsync(COMMON_CHANNEL, @event);
     }
@@ -263,13 +263,13 @@ public class AsyncEvent<T> : IAsyncEvent<T>
     /// <param name="event">Represents the event data that will be sent to the subscribers.</param>
     /// <returns>This method returns a Task representing the asynchronous operation.</returns>
     /// <exception cref="ArgumentNullException">Thrown when the channel parameter is null.</exception>
-    public async Task PublishAsync(string channel, T @event)
+    public async TaskEx PublishAsync(string channel, T @event)
     {
         _ = channel ?? throw new ArgumentNullException(nameof(channel));
 
         if (eventMaps.TryGetValue(channel, out List<object>? subs) == false)
         {
-            eventMaps[channel] = subs = new List<object>();
+            eventMaps[channel] = subs = [];
         }
 
         for (int i = subs.Count - 1; i >= 0; i--)
@@ -311,7 +311,7 @@ public class AsyncEvent<T> : IAsyncEvent<T>
 
         if (eventMaps.TryGetValue(channel, out List<object>? subs) == false)
         {
-            eventMaps[channel] = subs = new List<object>();
+            eventMaps[channel] = subs = [];
         }
 
         SubscriptionAsync<T> sub = new(channel, subscribe, threadPolicy, SynchronizationContext.Current);
@@ -348,18 +348,21 @@ public class AsyncEvent<T> : IAsyncEvent<T>
                     else
                     {
                         var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-                        Context.Post(async _ =>
-                        {
-                            try
+                        Context.Post(
+                            async _ =>
                             {
-                                await Subscribe(parameter);
-                                completion.TrySetResult(true);
-                            }
-                            catch (Exception exception)
-                            {
-                                completion.TrySetException(exception);
-                            }
-                        }, null);
+                                try
+                                {
+                                    await Subscribe(parameter);
+                                    completion.TrySetResult(true);
+                                }
+                                catch (Exception exception)
+                                {
+                                    completion.TrySetException(exception);
+                                }
+                            },
+                            null
+                        );
                         await completion.Task;
                     }
                     break;

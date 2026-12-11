@@ -1,7 +1,4 @@
-﻿using System.Diagnostics;
-using System.Xml.Linq;
-
-namespace Tryit;
+﻿namespace Tryit;
 
 /// <summary>
 /// Represents the base contract for a named unit of work that can be executed within a Tryit context.
@@ -37,13 +34,7 @@ public abstract class Activity
     /// work. Any exception thrown during execution will be propagated to the caller through the returned
     /// task.
     /// </remarks>
-    public abstract
-#if NETSTANDARD2_0 || NETCOREAPP3_1
-    Task
-#else
-    ValueTask
-#endif
-    RunAsync(IContext context);
+    public abstract TaskEx RunAsync(IContext context);
 }
 
 /// <summary>

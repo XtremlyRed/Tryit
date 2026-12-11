@@ -1,4 +1,11 @@
 ﻿global using static System.Reflection.BindingFlags;
+#if NETSTANDARD2_0
+global using TaskEx = System.Threading.Tasks.Task;
+global using TaskExIDisposable = System.Threading.Tasks.Task<System.IDisposable>;
+#else
+global using TaskEx = System.Threading.Tasks.ValueTask;
+global using TaskExIDisposable = System.Threading.Tasks.ValueTask<System.IDisposable>;
+#endif
 
 namespace System.Runtime.CompilerServices
 {

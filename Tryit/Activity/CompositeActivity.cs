@@ -21,7 +21,7 @@ public class CompositeActivity : Activity
     /// behavior when necessary. The debugger display is hidden to reduce noise while inspecting instances.
     /// </remarks>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    internal readonly HashSet<Activity> activities = new HashSet<Activity>();
+    internal readonly HashSet<Activity> activities = [];
 
     /// <summary>
     /// Gets the display name of the composite activity.
@@ -54,16 +54,9 @@ public class CompositeActivity : Activity
     /// it is skipped. If any child activity throws an exception, execution stops and the exception is
     /// propagated to the caller.
     /// </remarks>
-    public override async
-#if NETSTANDARD2_0 || NETCOREAPP3_1
-    Task
-#else
-    ValueTask
-#endif
-
-    RunAsync(IContext context)
+    public override async TaskEx RunAsync(IContext context)
     {
-        foreach (var activity in activities)
+        foreach (Activity? activity in activities)
         {
             if (activity is not null)
             {

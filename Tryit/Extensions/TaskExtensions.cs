@@ -1,5 +1,4 @@
 ﻿using System.Runtime.CompilerServices;
-using System.Threading.Tasks;
 
 namespace System.Threading;
 
@@ -7,7 +6,7 @@ namespace System.Threading;
 /// Provides extension methods for retrieving task awaiters from task completion sources and collections of
 /// tasks. Supports awaiting individual tasks, arrays, and collections.
 /// </summary>
-public static class TaskEx
+public static class TaskExtensions
 {
     /// <summary>
     /// Retrieves an awaiter for the task associated with the provided task completion source.

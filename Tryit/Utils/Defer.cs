@@ -68,7 +68,7 @@ public static class Defer
         /// <returns>Returns a token representing the deferred execution of the action.</returns>
         public IDeferredToken Invoke(Action action, bool invokeInCurrentThread = false, string? deferName = null)
         {
-            InvokeActionDeferredBehavior behavior = new InvokeActionDeferredBehavior(action, timeSpan, invokeInCurrentThread, deferName);
+            InvokeActionDeferredBehavior behavior = new(action, timeSpan, invokeInCurrentThread, deferName);
 
             return new DeferredToken(behavior);
         }
@@ -80,9 +80,9 @@ public static class Defer
         /// <param name="invokeInCurrentThread">Indicates whether the task should be executed in the current thread.</param>
         /// <param name="deferName">Allows naming the deferred execution for identification purposes.</param>
         /// <returns>Returns a token that represents the deferred execution behavior.</returns>
-        public IDeferredToken Invoke(Func<Task> taskfunc, bool invokeInCurrentThread = false, string? deferName = null)
+        public IDeferredToken Invoke(Func<TaskEx> taskfunc, bool invokeInCurrentThread = false, string? deferName = null)
         {
-            InvokeFuncTaskDeferredBehavior behavior = new InvokeFuncTaskDeferredBehavior(taskfunc, timeSpan, invokeInCurrentThread, deferName);
+            InvokeFuncTaskDeferredBehavior behavior = new(taskfunc, timeSpan, invokeInCurrentThread, deferName);
 
             return new DeferredToken(behavior);
         }
@@ -98,7 +98,7 @@ public static class Defer
         /// <returns>A token representing the deferred action that can be used for further control.</returns>
         public IDeferredToken Invoke<T>(T parameter, Action<T> action, bool invokeInCurrentThread = false, string? deferName = null)
         {
-            InvokeActionWithParameterDeferredBehavior<T> behavior = new InvokeActionWithParameterDeferredBehavior<T>(action, parameter, timeSpan, invokeInCurrentThread, deferName);
+            InvokeActionWithParameterDeferredBehavior<T> behavior = new(action, parameter, timeSpan, invokeInCurrentThread, deferName);
 
             return new DeferredToken(behavior);
         }
@@ -112,9 +112,9 @@ public static class Defer
         /// <param name="invokeInCurrentThread">Indicates whether the task should be executed in the current thread or on a separate thread.</param>
         /// <param name="deferName">An optional name for the deferred operation, useful for identification.</param>
         /// <returns>Returns a token that represents the deferred operation for further management.</returns>
-        public IDeferredToken Invoke<T>(T parameter, Func<T, Task> taskfunc, bool invokeInCurrentThread = false, string? deferName = null)
+        public IDeferredToken Invoke<T>(T parameter, Func<T, TaskEx> taskfunc, bool invokeInCurrentThread = false, string? deferName = null)
         {
-            InvokeFuncTaskWithParameterDeferredBehavior<T> behavior = new InvokeFuncTaskWithParameterDeferredBehavior<T>(taskfunc, parameter, timeSpan, invokeInCurrentThread, deferName);
+            InvokeFuncTaskWithParameterDeferredBehavior<T> behavior = new(taskfunc, parameter, timeSpan, invokeInCurrentThread, deferName);
 
             return new DeferredToken(behavior);
         }
@@ -148,21 +148,11 @@ public static class Defer
         /// <summary>
         /// Executes an action if it is defined, using a context that allows for deferred execution.
         /// </summary>
-        protected override
-#if NETSTANDARD2_0 || NETCOREAPP3_1
-        Task
-#else
-        ValueTask
-#endif
-        InvokeAsync()
+        protected override TaskEx InvokeAsync()
         {
             action?.Invoke();
 
-#if NETSTANDARD2_0 || NETCOREAPP3_1
-            return Task.CompletedTask;
-#else
-            return ValueTask.CompletedTask;
-#endif
+            return TaskEx.CompletedTask;
         }
 
         /// <summary>
@@ -185,7 +175,7 @@ public static class Defer
         /// The field that stores the taskfunc value.
         /// </summary>
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        private Func<Task> taskfunc;
+        private Func<TaskEx> taskfunc;
 
         /// <summary>
         /// Constructs an instance for deferred task execution with specified timing and invocation options.
@@ -194,7 +184,7 @@ public static class Defer
         /// <param name="timeSpan">Specifies the duration to wait before executing the task.</param>
         /// <param name="invokeInCurrentThread">Indicates whether the task should run on the current thread or a separate one.</param>
         /// <param name="deferName">Provides an optional name for the deferred task for identification purposes.</param>
-        public InvokeFuncTaskDeferredBehavior(Func<Task> taskfunc, TimeSpan timeSpan, bool invokeInCurrentThread, string? deferName)
+        public InvokeFuncTaskDeferredBehavior(Func<TaskEx> taskfunc, TimeSpan timeSpan, bool invokeInCurrentThread, string? deferName)
             : base(timeSpan, invokeInCurrentThread, deferName)
         {
             this.taskfunc = taskfunc;
@@ -203,13 +193,7 @@ public static class Defer
         /// <summary>
         /// Executes a task asynchronously if a function is defined.
         /// </summary>
-        protected override async
-#if NETSTANDARD2_0 || NETCOREAPP3_1
-        Task
-#else
-        ValueTask
-#endif
-        InvokeAsync()
+        protected override async TaskEx InvokeAsync()
         {
             if (taskfunc is not null)
             {
@@ -265,24 +249,14 @@ public static class Defer
         /// <summary>
         /// Executes an action if it is defined, using a provided context for deferred execution.
         /// </summary>
-        protected override
-#if NETSTANDARD2_0 || NETCOREAPP3_1
-        Task
-#else
-        ValueTask
-#endif
-        InvokeAsync()
+        protected override TaskEx InvokeAsync()
         {
             if (action is not null)
             {
                 action(parameter);
             }
 
-#if NETSTANDARD2_0 || NETCOREAPP3_1
-            return Task.CompletedTask;
-#else
-            return ValueTask.CompletedTask;
-#endif
+            return TaskEx.CompletedTask;
         }
 
         /// <summary>
@@ -308,7 +282,7 @@ public static class Defer
         /// The field that stores the taskfunc value.
         /// </summary>
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-        private Func<T, Task> taskfunc;
+        private Func<T, TaskEx> taskfunc;
 
         /// <summary>
         /// The field that stores the parameter value.
@@ -325,7 +299,7 @@ public static class Defer
         /// <param name="timeSpan">Indicates the duration to wait before executing the task.</param>
         /// <param name="invokeInCurrentThread">Determines whether the task should run on the current thread or a separate one.</param>
         /// <param name="deferName">Provides an optional name for the deferred execution, useful for identification.</param>
-        public InvokeFuncTaskWithParameterDeferredBehavior(Func<T, Task> taskfunc, T parameter, TimeSpan timeSpan, bool invokeInCurrentThread, string? deferName)
+        public InvokeFuncTaskWithParameterDeferredBehavior(Func<T, TaskEx> taskfunc, T parameter, TimeSpan timeSpan, bool invokeInCurrentThread, string? deferName)
             : base(timeSpan, invokeInCurrentThread, deferName)
         {
             this.taskfunc = taskfunc;
@@ -335,13 +309,7 @@ public static class Defer
         /// <summary>
         /// Executes an asynchronous operation if a task function is defined.
         /// </summary>
-        protected override async
-#if NETSTANDARD2_0 || NETCOREAPP3_1
-        Task
-#else
-        ValueTask
-#endif
-        InvokeAsync()
+        protected override async TaskEx InvokeAsync()
         {
             if (taskfunc is not null)
             {
@@ -406,7 +374,7 @@ public static class Defer
             }
 
             disposed = true;
-            behaviorVersion |= (1 << 31);
+            behaviorVersion |= 1 << 31;
 
             (invokeProxy as IDisposable)?.Dispose();
             invokeProxy = null!;
@@ -445,13 +413,7 @@ public static class Defer
         /// Executes the invoke async operation.
         /// </summary>
         /// <returns>The result produced by the invoke async operation.</returns>
-        protected abstract
-#if NETSTANDARD2_0 || NETCOREAPP3_1
-        Task
-#else
-        ValueTask
-#endif
-        InvokeAsync();
+        protected abstract TaskEx InvokeAsync();
 
         /// <summary>
         /// Delays execution for a specified time unless the object is disposed. It handles exceptions and returns a
@@ -478,7 +440,7 @@ public static class Defer
             /// <summary>
             /// The field that stores the task completion source value.
             /// </summary>
-            internal TaskCompletionSource<bool> taskCompletionSource = new TaskCompletionSource<bool>();
+            internal TaskCompletionSource<bool> taskCompletionSource = new();
 
             /// <summary>
             /// Executes the dispose operation.
@@ -498,19 +460,13 @@ public static class Defer
             /// Executes the inner invoke async operation.
             /// </summary>
             /// <returns>The result produced by the inner invoke async operation.</returns>
-            public async
-#if NETSTANDARD2_0 || NETCOREAPP3_1
-            Task
-#else
-            ValueTask
-#endif
-            InnerInvokeAsync()
+            public async TaskEx InnerInvokeAsync()
             {
                 bool delayCompleted;
 
                 try
                 {
-                    delayCompleted = await TaskEx.SafeDelayAsync(timeSpan, Token).ConfigureAwait(false);
+                    delayCompleted = await System.Threading.TaskExtensions.SafeDelayAsync(timeSpan, Token).ConfigureAwait(false);
                 }
                 catch (ObjectDisposedException)
                 {
@@ -529,7 +485,7 @@ public static class Defer
 
                 if (SynchronizationContext is null)
                 {
-                    await (this!).InvokeAsync().ConfigureAwait(false);
+                    await this!.InvokeAsync().ConfigureAwait(false);
                 }
                 else
                 {
@@ -543,13 +499,7 @@ public static class Defer
             /// Executes the invoke async operation.
             /// </summary>
             /// <returns>The result produced by the invoke async operation.</returns>
-            private async
-#if NETSTANDARD2_0 || NETCOREAPP3_1
-            Task
-#else
-            ValueTask
-#endif
-            InvokeAsync()
+            private async TaskEx InvokeAsync()
             {
                 try
                 {
@@ -662,7 +612,7 @@ public interface IDeferredBehavior
     /// <param name="invokeInCurrentThread">Determines whether the task should be executed on the current thread.</param>
     /// <param name="deferName">Allows naming the deferred operation for identification purposes.</param>
     /// <returns>Returns a token that represents the deferred execution of the task.</returns>
-    IDeferredToken Invoke(Func<Task> taskfunc, bool invokeInCurrentThread = false, string? deferName = null);
+    IDeferredToken Invoke(Func<TaskEx> taskfunc, bool invokeInCurrentThread = false, string? deferName = null);
 
     /// <summary>
     /// invoke <paramref name="action"/> with <typeparamref name="T"/> <paramref name="parameter"/>
@@ -684,7 +634,7 @@ public interface IDeferredBehavior
     /// <param name="taskfunc"></param>
     /// <param name="deferName"></param>
     /// <returns></returns>
-    IDeferredToken Invoke<T>(T parameter, Func<T, Task> taskfunc, bool invokeInCurrentThread = false, string? deferName = null);
+    IDeferredToken Invoke<T>(T parameter, Func<T, TaskEx> taskfunc, bool invokeInCurrentThread = false, string? deferName = null);
 }
 
 /// <summary>

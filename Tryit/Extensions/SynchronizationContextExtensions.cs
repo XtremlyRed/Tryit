@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices;
-
 namespace System.Threading;
 
 /// <summary>
@@ -36,7 +34,7 @@ public static class SynchronizationContextExtensions
     /// This type encapsulates related behavior and state for post func map. Callers should use the public members documented on this type rather than implementation details.
     /// </remarks>
     /// <typeparam name="T">The type used for t operations.</typeparam>
-    class PostFuncMap<T>(Func<T> action) : TaskCompletionSource<T>
+    private class PostFuncMap<T>(Func<T> action) : TaskCompletionSource<T>
     {
         /// <summary>
         /// The field that stores the action value.
@@ -52,12 +50,13 @@ public static class SynchronizationContextExtensions
     /// </remarks>
     /// <typeparam name="T1">The type used for t1 operations.</typeparam>
     /// <typeparam name="T">The type used for t operations.</typeparam>
-    class PostFuncMap<T1, T>(T1 parameter1, Func<T1, T> action) : TaskCompletionSource<T>
+    private class PostFuncMap<T1, T>(T1 parameter1, Func<T1, T> action) : TaskCompletionSource<T>
     {
         /// <summary>
         /// The field that stores the action value.
         /// </summary>
         public Func<T1, T> Action = action;
+
         /// <summary>
         /// The field that stores the parameter1 value.
         /// </summary>
@@ -73,16 +72,18 @@ public static class SynchronizationContextExtensions
     /// <typeparam name="T1">The type used for t1 operations.</typeparam>
     /// <typeparam name="T2">The type used for t2 operations.</typeparam>
     /// <typeparam name="T">The type used for t operations.</typeparam>
-    class PostFuncMap<T1, T2, T>(T1 parameter1, T2 parameter2, Func<T1, T2, T> action) : TaskCompletionSource<T>
+    private class PostFuncMap<T1, T2, T>(T1 parameter1, T2 parameter2, Func<T1, T2, T> action) : TaskCompletionSource<T>
     {
         /// <summary>
         /// The field that stores the action value.
         /// </summary>
         public Func<T1, T2, T> Action = action;
+
         /// <summary>
         /// The field that stores the parameter1 value.
         /// </summary>
         public T1 Parameter1 = parameter1;
+
         /// <summary>
         /// The field that stores the parameter2 value.
         /// </summary>
@@ -96,7 +97,7 @@ public static class SynchronizationContextExtensions
     /// This type encapsulates related behavior and state for post func map async. Callers should use the public members documented on this type rather than implementation details.
     /// </remarks>
     /// <typeparam name="T">The type used for t operations.</typeparam>
-    class PostFuncMapAsync<T>(Func<Task<T>> action) : TaskCompletionSource<T>
+    private class PostFuncMapAsync<T>(Func<Task<T>> action) : TaskCompletionSource<T>
     {
         /// <summary>
         /// The field that stores the action value.
@@ -112,12 +113,13 @@ public static class SynchronizationContextExtensions
     /// </remarks>
     /// <typeparam name="T1">The type used for t1 operations.</typeparam>
     /// <typeparam name="T">The type used for t operations.</typeparam>
-    class PostFuncMapAsync<T1, T>(T1 parameter1, Func<T1, Task<T>> action) : TaskCompletionSource<T>
+    private class PostFuncMapAsync<T1, T>(T1 parameter1, Func<T1, Task<T>> action) : TaskCompletionSource<T>
     {
         /// <summary>
         /// The field that stores the action value.
         /// </summary>
         public Func<T1, Task<T>> Action = action;
+
         /// <summary>
         /// The field that stores the parameter1 value.
         /// </summary>
@@ -133,16 +135,18 @@ public static class SynchronizationContextExtensions
     /// <typeparam name="T1">The type used for t1 operations.</typeparam>
     /// <typeparam name="T2">The type used for t2 operations.</typeparam>
     /// <typeparam name="T">The type used for t operations.</typeparam>
-    class PostFuncMapAsync<T1, T2, T>(T1 parameter1, T2 parameter2, Func<T1, T2, Task<T>> action) : TaskCompletionSource<T>
+    private class PostFuncMapAsync<T1, T2, T>(T1 parameter1, T2 parameter2, Func<T1, T2, Task<T>> action) : TaskCompletionSource<T>
     {
         /// <summary>
         /// The field that stores the action value.
         /// </summary>
         public Func<T1, T2, Task<T>> Action = action;
+
         /// <summary>
         /// The field that stores the parameter1 value.
         /// </summary>
         public T1 Parameter1 = parameter1;
+
         /// <summary>
         /// The field that stores the parameter2 value.
         /// </summary>
@@ -155,7 +159,7 @@ public static class SynchronizationContextExtensions
     /// <remarks>
     /// This type encapsulates related behavior and state for post action map. Callers should use the public members documented on this type rather than implementation details.
     /// </remarks>
-    class PostActionMap(Action action) : TaskCompletionSource<bool>
+    private class PostActionMap(Action action) : TaskCompletionSource<bool>
     {
         /// <summary>
         /// The field that stores the action value.
@@ -170,12 +174,13 @@ public static class SynchronizationContextExtensions
     /// This type encapsulates related behavior and state for post action map. Callers should use the public members documented on this type rather than implementation details.
     /// </remarks>
     /// <typeparam name="T1">The type used for t1 operations.</typeparam>
-    class PostActionMap<T1>(T1 parameter1, Action<T1> action) : TaskCompletionSource<bool>
+    private class PostActionMap<T1>(T1 parameter1, Action<T1> action) : TaskCompletionSource<bool>
     {
         /// <summary>
         /// The field that stores the action value.
         /// </summary>
         public Action<T1> Action = action;
+
         /// <summary>
         /// The field that stores the parameter1 value.
         /// </summary>
@@ -190,16 +195,18 @@ public static class SynchronizationContextExtensions
     /// </remarks>
     /// <typeparam name="T1">The type used for t1 operations.</typeparam>
     /// <typeparam name="T2">The type used for t2 operations.</typeparam>
-    class PostActionMap<T1, T2>(T1 parameter1, T2 parameter2, Action<T1, T2> action) : TaskCompletionSource<bool>
+    private class PostActionMap<T1, T2>(T1 parameter1, T2 parameter2, Action<T1, T2> action) : TaskCompletionSource<bool>
     {
         /// <summary>
         /// The field that stores the action value.
         /// </summary>
         public Action<T1, T2> Action = action;
+
         /// <summary>
         /// The field that stores the parameter1 value.
         /// </summary>
         public T1 Parameter1 = parameter1;
+
         /// <summary>
         /// The field that stores the parameter2 value.
         /// </summary>
@@ -220,7 +227,7 @@ public static class SynchronizationContextExtensions
         _ = action ?? throw new ArgumentNullException(nameof(action));
         _ = context ?? throw new ArgumentNullException(nameof(context));
 
-        var postMap = new PostActionMap(action);
+        PostActionMap postMap = new(action);
 
         context.Post(
             static o =>
@@ -251,7 +258,7 @@ public static class SynchronizationContextExtensions
         _ = action ?? throw new ArgumentNullException(nameof(action));
         _ = context ?? throw new ArgumentNullException(nameof(context));
 
-        var postMap = new PostActionMap<T1>(parameter1, action);
+        PostActionMap<T1> postMap = new(parameter1, action);
 
         context.Post(
             static o =>
@@ -284,7 +291,7 @@ public static class SynchronizationContextExtensions
         _ = action ?? throw new ArgumentNullException(nameof(action));
         _ = context ?? throw new ArgumentNullException(nameof(context));
 
-        var postMap = new PostActionMap<T1, T2>(parameter1, parameter2, action);
+        PostActionMap<T1, T2> postMap = new(parameter1, parameter2, action);
 
         context.Post(
             static o =>
@@ -321,7 +328,7 @@ public static class SynchronizationContextExtensions
         _ = action ?? throw new ArgumentNullException(nameof(action));
         _ = context ?? throw new ArgumentNullException(nameof(context));
 
-        var postMap = new PostActionMap(action);
+        PostActionMap postMap = new(action);
 
         context.Post(
             static o =>
@@ -370,7 +377,7 @@ public static class SynchronizationContextExtensions
         _ = action ?? throw new ArgumentNullException(nameof(action));
         _ = context ?? throw new ArgumentNullException(nameof(context));
 
-        var postMap = new PostActionMap<T1>(parameter1, action);
+        PostActionMap<T1> postMap = new(parameter1, action);
 
         context.Post(
             static o =>
@@ -420,7 +427,7 @@ public static class SynchronizationContextExtensions
         _ = action ?? throw new ArgumentNullException(nameof(action));
         _ = context ?? throw new ArgumentNullException(nameof(context));
 
-        var postMap = new PostActionMap<T1, T2>(parameter1, parameter2, action);
+        PostActionMap<T1, T2> postMap = new(parameter1, parameter2, action);
 
         context.Post(
             static o =>
@@ -466,7 +473,7 @@ public static class SynchronizationContextExtensions
         _ = action ?? throw new ArgumentNullException(nameof(action));
         _ = context ?? throw new ArgumentNullException(nameof(context));
 
-        var postMap = new PostFuncMap<Task>(action);
+        PostFuncMap<Task> postMap = new(action);
 
         context.Post(
             static async o =>
@@ -514,7 +521,7 @@ public static class SynchronizationContextExtensions
         _ = action ?? throw new ArgumentNullException(nameof(action));
         _ = context ?? throw new ArgumentNullException(nameof(context));
 
-        var postMap = new PostFuncMap<T1, Task>(parameter1, action);
+        PostFuncMap<T1, Task> postMap = new(parameter1, action);
 
         context.Post(
             static async o =>
@@ -564,7 +571,7 @@ public static class SynchronizationContextExtensions
         _ = action ?? throw new ArgumentNullException(nameof(action));
         _ = context ?? throw new ArgumentNullException(nameof(context));
 
-        var postMap = new PostFuncMap<T1, T2, Task>(parameter1, parameter2, action);
+        PostFuncMap<T1, T2, Task> postMap = new(parameter1, parameter2, action);
 
         context.Post(
             static async o =>
@@ -611,7 +618,7 @@ public static class SynchronizationContextExtensions
         _ = action ?? throw new ArgumentNullException(nameof(action));
         _ = context ?? throw new ArgumentNullException(nameof(context));
 
-        var postMap = new PostFuncMapAsync<T>(action);
+        PostFuncMapAsync<T> postMap = new(action);
 
         context.Post(
             static async o =>
@@ -660,7 +667,7 @@ public static class SynchronizationContextExtensions
         _ = action ?? throw new ArgumentNullException(nameof(action));
         _ = context ?? throw new ArgumentNullException(nameof(context));
 
-        var postMap = new PostFuncMapAsync<T1, T>(parameter1, action);
+        PostFuncMapAsync<T1, T> postMap = new(parameter1, action);
 
         context.Post(
             static async o =>
@@ -712,7 +719,7 @@ public static class SynchronizationContextExtensions
         _ = action ?? throw new ArgumentNullException(nameof(action));
         _ = context ?? throw new ArgumentNullException(nameof(context));
 
-        var postMap = new PostFuncMapAsync<T1, T2, T>(parameter1, parameter2, action);
+        PostFuncMapAsync<T1, T2, T> postMap = new(parameter1, parameter2, action);
 
         context.Post(
             static async o =>
@@ -759,7 +766,7 @@ public static class SynchronizationContextExtensions
         _ = action ?? throw new ArgumentNullException(nameof(action));
         _ = context ?? throw new ArgumentNullException(nameof(context));
 
-        var postMap = new PostFuncMap<T>(action);
+        PostFuncMap<T> postMap = new(action);
 
         context.Post(
             static o =>
@@ -812,7 +819,7 @@ public static class SynchronizationContextExtensions
         _ = action ?? throw new ArgumentNullException(nameof(action));
         _ = context ?? throw new ArgumentNullException(nameof(context));
 
-        var postMap = new PostFuncMap<T1, T>(parameter1, action);
+        PostFuncMap<T1, T> postMap = new(parameter1, action);
 
         context.Post(
             static o =>
@@ -867,7 +874,7 @@ public static class SynchronizationContextExtensions
         _ = action ?? throw new ArgumentNullException(nameof(action));
         _ = context ?? throw new ArgumentNullException(nameof(context));
 
-        var postMap = new PostFuncMap<T1, T2, T>(parameter1, parameter2, action);
+        PostFuncMap<T1, T2, T> postMap = new(parameter1, parameter2, action);
 
         context.Post(
             static o =>

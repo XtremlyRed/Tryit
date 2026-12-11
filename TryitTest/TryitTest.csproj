@@ -5,6 +5,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <UseVSTest>true</UseVSTest>
+    <RollForward>Major</RollForward>
   </PropertyGroup>
 
   <ItemGroup>

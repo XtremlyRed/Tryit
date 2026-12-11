@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Input;
 
@@ -23,8 +22,7 @@ public interface IBindingCommandAsync<in TParameter> : ICommand
     /// </summary>
     /// <param name="parameter">The input required to perform the operation.</param>
     /// <returns>A task representing the asynchronous operation's completion.</returns>
-
-    Task ExecuteAsync(TParameter parameter);
+    TaskEx ExecuteAsync(TParameter parameter);
 
     /// <summary>
     /// Indicates whether a process is currently executing. Returns true if executing, otherwise false.
@@ -82,7 +80,7 @@ public class BindingCommandAsync<TParameter> : BindingCommandBase<TParameter>, I
     /// </summary>
     /// <param name="parameter">The input used to perform the asynchronous operation.</param>
     /// <returns>This method does not return a value.</returns>
-    public async Task ExecuteAsync(TParameter parameter)
+    public async TaskEx ExecuteAsync(TParameter parameter)
     {
         try
         {

@@ -1,6 +1,4 @@
-﻿using System.Threading.Tasks;
-
-namespace Tryit;
+﻿namespace Tryit;
 
 /// <summary>
 /// Provides methods to retrieve events of specified types. Supports both synchronous and asynchronous event retrieval.
@@ -79,8 +77,7 @@ public interface IAsyncEvent<TEvent>
     /// </summary>
     /// <param name="event">The event to be published, which contains the data to be sent.</param>
     /// <returns>A task representing the asynchronous operation of publishing the event.</returns>
-
-    Task PublishAsync(TEvent @event);
+    TaskEx PublishAsync(TEvent @event);
 
     /// <summary>
     /// Subscribes to a specified channel to receive events asynchronously. It allows specifying the threading policy

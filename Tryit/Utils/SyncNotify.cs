@@ -1,8 +1,4 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Threading;
-using System.Threading.Tasks;
+﻿using System.Diagnostics;
 
 namespace Tryit;
 
@@ -19,14 +15,14 @@ public class SyncNotify<T>
     /// will wait until producers call <see cref="Notify"/>.
     /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    private readonly SemaphoreSlim semaphoreSlim = new SemaphoreSlim(0);
+    private readonly SemaphoreSlim semaphoreSlim = new(0);
 
     /// <summary>
     /// Internal queue that holds items produced by callers of <see cref="Notify"/> until a
     /// consumer dequeues them in <see cref="WaitAsync"/>.
     /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    private readonly Queue<T> queue = new Queue<T>();
+    private readonly Queue<T> queue = new();
 
     /// <summary>
     /// Simple spin-lock field used to protect <see cref="queue"/> access without full
@@ -41,7 +37,14 @@ public class SyncNotify<T>
     /// the next item from the internal queue.
     /// </summary>
     /// <returns>A task that completes with the next available item.</returns>
-    public virtual async Task<T> WaitAsync()
+    public virtual async
+#if NETSTANDARD2_0
+    Task<T>
+#else
+    ValueTask<T>
+#endif
+
+    WaitAsync()
     {
         // Loop to handle spurious wake-ups: only return when an item is actually present.
         AGAIN:

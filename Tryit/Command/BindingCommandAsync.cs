@@ -1,6 +1,4 @@
-using System.ComponentModel;
 using System.Diagnostics;
-using System.Threading.Tasks;
 using System.Windows.Input;
 
 namespace Tryit;
@@ -21,7 +19,7 @@ public interface IBindingCommandAsync : ICommand
     /// Executes an asynchronous operation.
     /// </summary>
     /// <returns>Returns a Task representing the asynchronous operation.</returns>
-    Task ExecuteAsync();
+    TaskEx ExecuteAsync();
 
     /// <summary>
     /// Indicates whether a process is currently executing. Returns true if executing, otherwise false.
@@ -39,7 +37,7 @@ public class BindingCommandAsync : BindingCommandBase<object>, IBindingCommandAs
     /// The field that stores the execute value.
     /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    private readonly Func<Task> execute;
+    private readonly Func<TaskEx> execute;
 
     /// <summary>
     /// Initializes a command that can be executed asynchronously. It optionally checks if the command can be executed
@@ -48,7 +46,7 @@ public class BindingCommandAsync : BindingCommandBase<object>, IBindingCommandAs
     /// <param name="execute">Defines the asynchronous operation to be performed when the command is executed.</param>
     /// <param name="canExecute">Specifies a condition that determines whether the command can be executed.</param>
     /// <exception cref="Exception">Thrown when the asynchronous operation to be executed is null.</exception>
-    public BindingCommandAsync(Func<Task> execute, Func<bool>? canExecute = null)
+    public BindingCommandAsync(Func<TaskEx> execute, Func<bool>? canExecute = null)
         : base(canExecute is null ? null! : indexer => canExecute())
     {
         this.execute = execute ?? throw new Exception(nameof(execute));
@@ -77,7 +75,7 @@ public class BindingCommandAsync : BindingCommandBase<object>, IBindingCommandAs
     /// execution status before and after the operation.
     /// </summary>
     /// <returns>Returns a Task representing the asynchronous operation.</returns>
-    public async Task ExecuteAsync()
+    public async TaskEx ExecuteAsync()
     {
         try
         {
@@ -105,7 +103,7 @@ public class BindingCommandAsync : BindingCommandBase<object>, IBindingCommandAs
     ///
     /// </summary>
     /// <param name="commandAction"></param>
-    public static implicit operator BindingCommandAsync(Func<Task> commandAction)
+    public static implicit operator BindingCommandAsync(Func<TaskEx> commandAction)
     {
         return new BindingCommandAsync(commandAction);
     }
