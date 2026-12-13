@@ -424,8 +424,9 @@ public class XmlConfigurationTests
 
         public TemporaryConfiguration()
         {
-            directory = Path.Combine(Path.GetTempPath(), "Tryit.XmlConfigurationTests", Guid.NewGuid().ToString("N"));
+            directory = Path.Combine(Path.GetTempPath(), "Tryit.XmlConfigurationTests");
             Directory.CreateDirectory(directory);
+
             FilePath = Path.Combine(directory, "configuration.xml");
         }
 
@@ -457,7 +458,7 @@ public class XmlConfigurationTests
             {
                 if (Directory.Exists(directory))
                 {
-                    Directory.Delete(directory, recursive: true);
+                    // Directory.Delete(directory, recursive: true);
                 }
             }
             catch { }

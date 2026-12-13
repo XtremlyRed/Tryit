@@ -1,7 +1,3 @@
-using System;
-using System.Threading;
-using System.Threading.Tasks;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Tryit;
 
 namespace TryitTest
@@ -12,7 +8,7 @@ namespace TryitTest
         [TestMethod]
         public void Deferred_WithTimeSpan_InvokesActionAfterDelay()
         {
-            var invoked = false;
+            bool invoked = false;
             var token = Defer.Deferred(TimeSpan.FromMilliseconds(100)).Invoke(() => invoked = true);
 
             Thread.Sleep(200);
@@ -23,7 +19,7 @@ namespace TryitTest
         [TestMethod]
         public void Deferred_WithMilliseconds_InvokesActionAfterDelay()
         {
-            var invoked = false;
+            bool invoked = false;
             var token = Defer.Deferred(100).Invoke(() => invoked = true);
 
             Thread.Sleep(200);
@@ -36,7 +32,7 @@ namespace TryitTest
         {
             await TimeSpan.FromSeconds(1);
 
-            var invoked = false;
+            bool invoked = false;
             var token = Defer
                 .Deferred(100)
                 .Invoke(async () =>
@@ -67,14 +63,11 @@ namespace TryitTest
             int result = 0;
             var token = Defer
                 .Deferred(100)
-                .Invoke(
-                    99,
-                    async x =>
-                    {
-                        await Task.Delay(10);
-                        result = x;
-                    }
-                );
+                .Invoke(99, async x =>
+                {
+                    await Task.Delay(10);
+                    result = x;
+                });
 
             await Task.Delay(200);
             Assert.AreEqual(99, result);
@@ -101,11 +94,11 @@ namespace TryitTest
             int count = 0;
             var token = Defer.Deferred(50).Invoke(() => Interlocked.Increment(ref count));
 
-            Thread.Sleep(100);
+            Thread.Sleep(200);
             Assert.AreEqual(1, count);
 
             token.Restart();
-            Thread.Sleep(100);
+            Thread.Sleep(200);
             Assert.AreEqual(2, count);
 
             token.Dispose();

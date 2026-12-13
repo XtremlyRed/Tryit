@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Windows.Input;
-using PropertyChanged;
 
 namespace Tryit;
 
@@ -11,25 +10,13 @@ namespace Tryit;
 /// </summary>
 /// <typeparam name="T">Represents the type of input that influences the command's executability and execution.</typeparam>
 [EditorBrowsable(EditorBrowsableState.Never)]
-public abstract class BindingCommandBase<T> : ICommand, INotifyPropertyChanged
+public abstract class BindingCommandBase<T> : ICommand
 {
-    /// <summary>
-    /// A static field that stores the is executing property value.
-    /// </summary>
-    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    private static readonly PropertyChangedEventArgs IsExecutingProperty = new(nameof(IsExecuting));
-
     /// <summary>
     /// The field that stores the can execute value.
     /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Func<T, bool> canExecute;
-
-    /// <summary>
-    /// The field that stores the is executing value.
-    /// </summary>
-    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    private bool isExecuting;
 
     /// <summary>
     /// Holds the current synchronization context for the thread. It is initialized to the current synchronization context
@@ -52,18 +39,8 @@ public abstract class BindingCommandBase<T> : ICommand, INotifyPropertyChanged
     /// Indicates whether a process is currently executing. It triggers a property change notification when the value
     /// changes.
     /// </summary>
-    public bool IsExecuting
-    {
-        get => isExecuting;
-        protected set
-        {
-            if (isExecuting != value)
-            {
-                isExecuting = value;
-                PropertyChanged?.Invoke(this, IsExecutingProperty);
-            }
-        }
-    }
+    [field: DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    public bool IsExecuting { get; protected set; }
 
     /// <summary>
     /// Raises the CanExecuteChanged event, notifying that the ability to execute a command may have changed. This allows
@@ -122,11 +99,7 @@ public abstract class BindingCommandBase<T> : ICommand, INotifyPropertyChanged
     /// <returns>Returns true if the command can be executed; otherwise, false.</returns>
     public virtual bool _CanExecute(T parameter)
     {
-        if (IsExecuting)
-        {
-            return false;
-        }
-        return this.canExecute(parameter);
+        return !IsExecuting && canExecute(parameter);
     }
 
     /// <summary>

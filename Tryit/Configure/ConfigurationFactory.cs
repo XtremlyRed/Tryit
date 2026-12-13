@@ -73,15 +73,15 @@ public static class ConfigurationFactory
         // Reuse an existing instance only when no entry is present or no explicit replacement is requested.
         if (configs.TryGetValue(fileInfo.FullName, out IConfiguration? config) == false)
         {
-            configs[fileInfo.FullName] = config = new XmlConfiguration(fileInfo, autoMonitor);
+            configs[fileInfo.FullName] = config = new JSONConfiguration(fileInfo, autoMonitor);
         }
 
         // Recreate the instance for an explicit reload, a missing cache entry, or a disposed cached instance.
-        if (reload || config is null || (config is XmlConfiguration configuration && configuration.status > 0))
+        if (reload || config is null || (config is JSONConfiguration configuration && configuration.status > 0))
         {
             (config as IDisposable)?.Dispose();
 
-            configs[fileInfo.FullName] = config = new XmlConfiguration(fileInfo, autoMonitor);
+            configs[fileInfo.FullName] = config = new JSONConfiguration(fileInfo, autoMonitor);
         }
 
         return config!;

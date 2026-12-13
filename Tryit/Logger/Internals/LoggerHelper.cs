@@ -31,7 +31,7 @@ internal static class LoggerHelper
     /// <summary>
     /// Loads the shared Logger settings and category-specific output paths from this XML configuration.
     /// </summary>
-    internal static readonly IConfiguration LoggerConfiguration = ConfigurationFactory.GetConfiguration(Path.Combine("configs", "logger.xml"));
+    internal static readonly IConfiguration LoggerConfiguration = ConfigurationFactory.GetConfiguration(Path.Combine("configs", "logger.json"));
 
     /// <summary>
     /// Pool of reset <see cref="LoggerItem"/> instances available for reuse by writers.
