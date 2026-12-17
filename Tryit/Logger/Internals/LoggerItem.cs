@@ -73,9 +73,9 @@ internal class LoggerItem
     }
 
     /// <summary>
-    /// Gets whether the record has both a non-empty host label and a non-empty message format.
+    /// Gets whether the record fields are populated; empty host labels and message formats are valid values.
     /// </summary>
-    public bool IsValid => !string.IsNullOrWhiteSpace(hostName) && !string.IsNullOrWhiteSpace(format);
+    public bool IsValid => hostName is not null && format is not null;
 
     /// <summary>
     /// Captures the originating thread metadata for a log record.
@@ -110,11 +110,21 @@ internal class LoggerItem
 
         stringBuilder.Append(Strings3[currentDateTime.Millisecond]).Append(',');
 
-        stringBuilder.Append(loggerLevel.ToString().PadLeft(5, ' ')).Append(',');
+        AppendLoggerLevel(loggerLevel);
+        stringBuilder.Append(',');
 
         if (string.IsNullOrWhiteSpace(threadInfo.threadName))
         {
-            stringBuilder.Append(threadInfo.threadId < 100 ? Strings2[threadInfo.threadId] : threadInfo.threadId.ToString()).Append(',');
+            if (threadInfo.threadId is >= 0 and < 100)
+            {
+                stringBuilder.Append(Strings2[threadInfo.threadId]);
+            }
+            else
+            {
+                stringBuilder.Append(threadInfo.threadId);
+            }
+
+            stringBuilder.Append(',');
         }
         else
         {
@@ -150,5 +160,33 @@ internal class LoggerItem
         }
 
         stringBuilder.CopyTo(0, charArray, 0, charLength = stringBuilder.Length);
+    }
+
+    private static void AppendLoggerLevel(LoggerLevel level)
+    {
+        switch (level)
+        {
+            case LoggerLevel.Trace:
+                stringBuilder.Append("Trace");
+                break;
+            case LoggerLevel.Debug:
+                stringBuilder.Append("Debug");
+                break;
+            case LoggerLevel.Info:
+                stringBuilder.Append(" Info");
+                break;
+            case LoggerLevel.Warn:
+                stringBuilder.Append(" Warn");
+                break;
+            case LoggerLevel.Error:
+                stringBuilder.Append("Error");
+                break;
+            case LoggerLevel.Fatal:
+                stringBuilder.Append("Fatal");
+                break;
+            default:
+                stringBuilder.Append(level.ToString().PadLeft(5, ' '));
+                break;
+        }
     }
 }

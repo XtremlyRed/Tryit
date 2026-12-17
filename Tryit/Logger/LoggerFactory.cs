@@ -60,7 +60,7 @@ public static class LoggerFactory
 
         GetHostName(host, out string? hostName);
 
-        string identity = $"{hostName.Length}:{hostName}{category}";
+        string identity = $"category:{hostName.Length}:{hostName}{category}";
         lock (LoggerHelper.LoggerMaps)
         {
             if (!LoggerHelper.LoggerMaps.TryGetValue(identity, out Logger.Internals.Logger? logger))
@@ -95,7 +95,7 @@ public static class LoggerFactory
 
         GetHostName(host, out string? hostName);
 
-        string identity = $"{hostName.Length}:{hostName}{fileInfo.FullName}";
+        string identity = $"file:{hostName.Length}:{hostName}{fileInfo.FullName}";
         lock (LoggerHelper.LoggerMaps)
         {
             if (!LoggerHelper.LoggerMaps.TryGetValue(identity, out Logger.Internals.Logger? logger))

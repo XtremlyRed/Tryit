@@ -1,11 +1,7 @@
-﻿using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
+﻿using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Linq;
+using System.Globalization;
 using System.Text;
-using System.Threading.Tasks;
-using Microsoft.VisualBasic;
 
 namespace Tryit.Logger.Internals;
 
@@ -22,9 +18,14 @@ namespace Tryit.Logger.Internals;
 internal partial class LoggerWriter : ConcurrentQueue<LoggerItem>
 {
     /// <summary>
-    /// Day-of-month value associated with the currently selected file; a change triggers file selection again.
+    /// Date associated with the currently selected file; a change triggers file selection again.
     /// </summary>
-    private int currentDataTimeDay = DateTime.Now.Day;
+    private DateTime currentDataTimeDate = DateTime.Now.Date;
+
+    /// <summary>
+    /// Most recent date on which expired category log files were scanned.
+    /// </summary>
+    private DateTime lastRetentionCleanupDate = DateTime.MinValue;
 
     /// <summary>
     /// Number of bytes in the last batch that could not be written and must be retried.
@@ -111,7 +112,7 @@ internal partial class LoggerWriter : ConcurrentQueue<LoggerItem>
             return;
         }
 
-        var loggerItem = LoggerHelper.loggerItemPool.TryDequeue(out var existItem) ? existItem : new LoggerItem();
+        LoggerItem loggerItem = LoggerHelper.loggerItemPool.TryDequeue(out LoggerItem? existItem) ? existItem : new LoggerItem();
 
         Thread currentThread = Thread.CurrentThread;
 
@@ -149,11 +150,13 @@ internal partial class LoggerWriter : ConcurrentQueue<LoggerItem>
 
             currentFileSize = 0;
 
+            CleanupExpiredFilesIfNeeded(dateTime);
+
             string fileName = FileNameGenerator();
 
             if (maxFileIndex <= 0)
             {
-                DirectoryInfo directoryInfo = new DirectoryInfo(directoryName);
+                DirectoryInfo directoryInfo = new(directoryName);
 
                 if (directoryInfo.Exists == false)
                 {
@@ -162,9 +165,9 @@ internal partial class LoggerWriter : ConcurrentQueue<LoggerItem>
 
                 FileBlock[] items = directoryInfo.EnumerateFiles().Select(i => new FileBlock(i)).ToArray();
 
-                DateTime beginTime = new DateTime(dateTime.Year, dateTime.Month, dateTime.Day);
+                DateTime beginTime = new(dateTime.Year, dateTime.Month, dateTime.Day);
 
-                maxFileIndex = (items.Where(x => x.CreateTime == beginTime).OrderByDescending(x => x.Index).FirstOrDefault()?.Index ?? 1);
+                maxFileIndex = items.Where(x => x.CreateTime == beginTime).OrderByDescending(x => x.Index).FirstOrDefault()?.Index ?? 1;
 
                 maxFileIndex = maxFileIndex < 1 ? 1 : maxFileIndex;
             }
@@ -208,7 +211,7 @@ internal partial class LoggerWriter : ConcurrentQueue<LoggerItem>
     /// </remarks>
     internal bool Write(ref byte[] writeBuffer, ref char[] charBuffer, DateTime dateTime)
     {
-        if (IsEmpty)
+        if (IsEmpty && hasWritenLength == 0)
         {
             return false;
         }
@@ -235,7 +238,7 @@ internal partial class LoggerWriter : ConcurrentQueue<LoggerItem>
                 continue;
             }
 
-            loggerItem.ToCharArray(ref charBuffer, out var charLength);
+            loggerItem.ToCharArray(ref charBuffer, out int charLength);
 
             loggerItem.Reset();
 
@@ -256,7 +259,7 @@ internal partial class LoggerWriter : ConcurrentQueue<LoggerItem>
         {
             int bufferSize = GetBufferSize(offset);
 
-            using FileStream fileStream = new FileStream(fileInfo.FullName, FileMode.Append, FileAccess.Write, FileShare.Read | FileShare.Delete, bufferSize, FileOptions.SequentialScan);
+            using FileStream fileStream = new(fileInfo.FullName, FileMode.Append, FileAccess.Write, FileShare.Read | FileShare.Delete, bufferSize, FileOptions.SequentialScan);
 
             fileStream.Write(writeBuffer, 0, offset);
 
@@ -327,9 +330,9 @@ internal partial class LoggerWriter : ConcurrentQueue<LoggerItem>
             return false;
         }
 
-        if (currentDataTimeDay != dateTime.Day)
+        if (currentDataTimeDate != dateTime.Date)
         {
-            currentDataTimeDay = dateTime.Day;
+            currentDataTimeDate = dateTime.Date;
 
             maxFileIndex = 1;
 
@@ -372,6 +375,61 @@ internal partial class LoggerWriter : ConcurrentQueue<LoggerItem>
 
     #endregion
 
+    private void CleanupExpiredFilesIfNeeded(DateTime dateTime)
+    {
+        int retentionDays = LoggerHelper.RecordDay;
+
+        if (retentionDays <= 0 || lastRetentionCleanupDate == dateTime.Date)
+        {
+            return;
+        }
+
+        CleanupExpiredLogFiles(directoryName, dateTime, retentionDays);
+
+        lastRetentionCleanupDate = dateTime.Date;
+    }
+
+    internal static void CleanupExpiredLogFiles(string directoryPath, DateTime dateTime, int retentionDays)
+    {
+        if (retentionDays <= 0)
+        {
+            return;
+        }
+
+        DirectoryInfo directoryInfo = new(directoryPath);
+        if (!directoryInfo.Exists)
+        {
+            return;
+        }
+
+        long cutoffTicks = dateTime.Date.ToUniversalTime().Ticks - retentionDays * TimeSpan.TicksPerDay;
+        DateTime cutoffUtc = new(Math.Max(0, cutoffTicks), DateTimeKind.Utc);
+
+        foreach (FileInfo fileInfo in directoryInfo.EnumerateFiles("*", SearchOption.TopDirectoryOnly))
+        {
+            if (!HasLoggerRotationSuffix(fileInfo.Name))
+            {
+                continue;
+            }
+
+            if (fileInfo.LastWriteTimeUtc < cutoffUtc)
+            {
+                fileInfo.Delete();
+            }
+        }
+    }
+
+    private static bool HasLoggerRotationSuffix(string fileName)
+    {
+        int extensionStart = fileName.Length - LoggerHelper.LoggerFileExtension.Length;
+        if (extensionStart <= 1 || string.Compare(fileName, extensionStart, LoggerHelper.LoggerFileExtension, 0, LoggerHelper.LoggerFileExtension.Length, StringComparison.OrdinalIgnoreCase) != 0)
+        {
+            return false;
+        }
+
+        int indexSeparator = fileName.LastIndexOf('.', extensionStart - 1);
+        return indexSeparator > 0 && int.TryParse(fileName.Substring(indexSeparator + 1, extensionStart - indexSeparator - 1), NumberStyles.None, CultureInfo.InvariantCulture, out int fileIndex) && fileIndex > 0;
+    }
 
     /// <summary>
     /// Holds the parsed date and rotation index for an existing file in a category directory.
@@ -397,7 +455,7 @@ internal partial class LoggerWriter : ConcurrentQueue<LoggerItem>
                 return;
             }
 
-            CreateTime = (DateTime.TryParse(Splits[0], out DateTime dd) ? dd : DateTime.MaxValue);
+            CreateTime = DateTime.TryParse(Splits[0], out DateTime dd) ? dd : DateTime.MaxValue;
 
             CreateTime = new DateTime(CreateTime.Year, CreateTime.Month, CreateTime.Day);
 
@@ -434,7 +492,7 @@ internal class TargetFileLoggerWriter : LoggerWriter
     public TargetFileLoggerWriter(FileInfo fileInfo)
         : base(null!, null)
     {
-        (this.targetFileInfo = fileInfo).Directory?.Create();
+        (targetFileInfo = fileInfo).Directory?.Create();
     }
 
     /// <summary>
@@ -444,6 +502,6 @@ internal class TargetFileLoggerWriter : LoggerWriter
     /// <param name="dateTime">Unused for a fixed-file writer.</param>
     protected override void FileInitialize(out FileInfo fileInfo, DateTime dateTime)
     {
-        fileInfo = this.targetFileInfo!;
+        fileInfo = targetFileInfo!;
     }
 }

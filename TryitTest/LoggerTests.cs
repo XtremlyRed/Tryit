@@ -33,6 +33,19 @@ public sealed class LoggerTests
     }
 
     [TestMethod]
+    public void GetLogger_CategoryAndFileOverloads_UseDistinctCacheEntries()
+    {
+        using TemporaryDirectory temp = new();
+        string host = $"cache-collision-host-{Guid.NewGuid():N}";
+        FileInfo fileInfo = new(Path.Combine(temp.Path, "same-identity.log"));
+
+        ILogger categoryLogger = host.GetLogger(fileInfo.FullName);
+        ILogger fileLogger = host.GetLogger(fileInfo);
+
+        Assert.AreNotSame(categoryLogger, fileLogger);
+    }
+
+    [TestMethod]
     public void GetLogger_FileOverload_CachesByHostAndFullFilePath()
     {
         using TemporaryDirectory temp = new();
@@ -124,6 +137,14 @@ public sealed class LoggerTests
     }
 
     [TestMethod]
+    public void LoggerItem_IsValid_AllowsEmptyHostAndMessage()
+    {
+        object item = CreateLoggerItem(hostName: string.Empty, format: string.Empty, args: [], level: LoggerLevel.Info, timestamp: DateTime.Today, threadName: null, threadId: 1);
+
+        Assert.IsTrue((bool)GetProperty(item.GetType(), "IsValid").GetValue(item)!);
+    }
+
+    [TestMethod]
     public void LoggerItem_Reset_ClearsMessageAndThreadState()
     {
         object item = CreateLoggerItem(hostName: "Host", format: "message", args: [1], level: LoggerLevel.Fatal, timestamp: DateTime.Now, threadName: "thread", threadId: 123);
@@ -135,6 +156,89 @@ public sealed class LoggerTests
         Assert.IsNull(GetField(item.GetType(), "format").GetValue(item));
         Assert.AreEqual(LoggerLevel.Info, GetField(item.GetType(), "loggerLevel").GetValue(item));
         Assert.AreEqual(DateTime.MinValue, GetField(item.GetType(), "currentDateTime").GetValue(item));
+    }
+
+    [TestMethod]
+    public void LoggerWriter_RetriesFailedBatchWhenQueueIsEmpty()
+    {
+        using TemporaryDirectory temp = new();
+        Type writerType = GetInternalType("Tryit.Logger.Internals.LoggerWriter");
+        object writer = Activator.CreateInstance(
+            writerType,
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+            binder: null,
+            args: [temp.Path, (Func<string>)(() => "retry")],
+            culture: null)!;
+        byte[] content = System.Text.Encoding.UTF8.GetBytes("retry-token");
+        GetField(writerType, "writeErrorContent").SetValue(writer, content);
+        GetField(writerType, "hasWritenLength").SetValue(writer, content.Length);
+        object?[] parameters = [new byte[16], new char[16], DateTime.Now];
+
+        bool wrote = (bool)GetMethod(writerType, "Write").Invoke(writer, parameters)!;
+
+        Assert.IsTrue(wrote);
+        Assert.AreEqual("retry-token", File.ReadAllText(Path.Combine(temp.Path, "retry.1.log")));
+    }
+
+    [TestMethod]
+    public void LoggerWriter_CleanupExpiredLogFiles_DeletesExpiredRotatedLogsOnly()
+    {
+        using TemporaryDirectory temp = new();
+        DateTime today = new(2025, 6, 20, 0, 0, 0, DateTimeKind.Local);
+        string expiredPath = Path.Combine(temp.Path, "2025-06-01.1.log");
+        string expiredCustomPath = Path.Combine(temp.Path, "custom.name.2.log");
+        string recentPath = Path.Combine(temp.Path, "2025-06-19.1.log");
+        string unrelatedPath = Path.Combine(temp.Path, "notes.log");
+        File.WriteAllText(expiredPath, "expired");
+        File.WriteAllText(expiredCustomPath, "expired custom");
+        File.WriteAllText(recentPath, "recent");
+        File.WriteAllText(unrelatedPath, "unrelated");
+        File.SetLastWriteTimeUtc(expiredPath, today.AddDays(-10).ToUniversalTime());
+        File.SetLastWriteTimeUtc(expiredCustomPath, today.AddDays(-10).ToUniversalTime());
+        File.SetLastWriteTimeUtc(recentPath, today.AddDays(-1).ToUniversalTime());
+        File.SetLastWriteTimeUtc(unrelatedPath, today.AddDays(-30).ToUniversalTime());
+        MethodInfo cleanup = GetInternalType("Tryit.Logger.Internals.LoggerWriter").GetMethod("CleanupExpiredLogFiles", BindingFlags.Static | BindingFlags.NonPublic)!;
+
+        cleanup.Invoke(null, [temp.Path, today, 7]);
+
+        Assert.IsFalse(File.Exists(expiredPath));
+        Assert.IsFalse(File.Exists(expiredCustomPath));
+        Assert.IsTrue(File.Exists(recentPath));
+        Assert.IsTrue(File.Exists(unrelatedPath));
+    }
+
+    [TestMethod]
+    public void LoggerWriter_CleanupExpiredLogFiles_NonPositiveRetentionDisablesDeletion()
+    {
+        using TemporaryDirectory temp = new();
+        DateTime today = new(2025, 6, 20, 0, 0, 0, DateTimeKind.Local);
+        string logPath = Path.Combine(temp.Path, "2025-06-01.1.log");
+        File.WriteAllText(logPath, "keep");
+        File.SetLastWriteTimeUtc(logPath, today.AddDays(-30).ToUniversalTime());
+        MethodInfo cleanup = GetInternalType("Tryit.Logger.Internals.LoggerWriter").GetMethod("CleanupExpiredLogFiles", BindingFlags.Static | BindingFlags.NonPublic)!;
+
+        cleanup.Invoke(null, [temp.Path, today, 0]);
+
+        Assert.IsTrue(File.Exists(logPath));
+    }
+
+    [TestMethod]
+    public void LoggerWriter_RotatesWhenFullDateChangesWithSameDayOfMonth()
+    {
+        using TemporaryDirectory temp = new();
+        Type writerType = GetInternalType("Tryit.Logger.Internals.LoggerWriter");
+        object writer = Activator.CreateInstance(
+            writerType,
+            BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+            binder: null,
+            args: [temp.Path, (Func<string>)(() => "date")],
+            culture: null)!;
+        object?[] initializeParameters = [null, new DateTime(2024, 1, 15)];
+
+        GetMethod(writerType, "FileInitialize").Invoke(writer, initializeParameters);
+        bool canReuse = (bool)GetMethod(writerType, "CanUseThisFile").Invoke(writer, [new DateTime(2025, 2, 15)])!;
+
+        Assert.IsFalse(canReuse);
     }
 
     [TestMethod]
@@ -181,7 +285,7 @@ public sealed class LoggerTests
     {
         using TemporaryDirectory temp = new();
         string category = $"custom-file-category-{Guid.NewGuid():N}";
-        IConfiguration configuration = ConfigurationFactory.GetConfiguration(Path.Combine("configs", "logger.xml"));
+        IConfiguration configuration = ConfigurationFactory.GetConfiguration(Path.Combine("configs", "logger.json"));
         configuration.Write(category, temp.Path);
         Assert.AreEqual(Path.GetFullPath(temp.Path), Path.GetFullPath(configuration.Read<string>(category)));
 

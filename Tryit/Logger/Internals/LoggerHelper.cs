@@ -29,7 +29,7 @@ internal static class LoggerHelper
     internal const string LoggerFileExtension = ".log";
 
     /// <summary>
-    /// Loads the shared Logger settings and category-specific output paths from this XML configuration.
+    /// Loads the shared Logger settings and category-specific output paths from this JSON configuration.
     /// </summary>
     internal static readonly IConfiguration LoggerConfiguration = ConfigurationFactory.GetConfiguration(Path.Combine("configs", "logger.json"));
 
@@ -64,7 +64,7 @@ internal static class LoggerHelper
     internal static readonly long MaxFileSize;
 
     /// <summary>
-    /// Configured retention-day value loaded from the Logger XML settings.
+    /// Number of days to retain category log files; non-positive values disable retention cleanup.
     /// </summary>
     internal static readonly int RecordDay;
 
@@ -108,11 +108,13 @@ internal static class LoggerHelper
 
             bool hasWriten = false;
 
-            for (int i = LoggerWrites.Count - 1; i >= 0; i--)
+            List<LoggerWriter> writers = LoggerWrites;
+
+            for (int i = writers.Count - 1; i >= 0; i--)
             {
                 try
                 {
-                    hasWriten |= LoggerWrites[i].Write(ref writeBuffer, ref charBuffer, dateTime);
+                    hasWriten |= writers[i].Write(ref writeBuffer, ref charBuffer, dateTime);
                 }
                 catch
                 {
@@ -128,6 +130,7 @@ internal static class LoggerHelper
             }
 
             counter += record_Delay;
+
             if (counter > 10_000)
             {
                 waitInterval = 3_000;
