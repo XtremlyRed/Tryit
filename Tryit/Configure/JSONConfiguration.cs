@@ -1,5 +1,6 @@
 ﻿using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Xml.Serialization;
@@ -106,28 +107,20 @@ internal class JSONConfiguration : IConfiguration, IDisposable
     /// <exception cref="ObjectDisposedException">Thrown after the configuration instance has been disposed.</exception>
     public T Read<T>(string key)
     {
-        if (string.IsNullOrWhiteSpace(key))
-        {
-            throw new ArgumentException($"\"{nameof(key)}\" is null or white space or contains no path segments", nameof(key));
-        }
-
+        ValidateKey(key);
         DisposedCheck();
 
-        TypeConverter converter = TypeDescriptor.GetConverter(typeof(T));
+        using ReaderWriterLockSlimExtensions.ReaderWriterLockSlimToken _ = readerWriterLockSlim.UseReadLock();
+        DisposedCheck();
 
         JSONNode? keyNode = jsonNode.GetKeyNode(key);
-
-        if (keyNode is null)
+        if (keyNode is null || keyNode.Kind is JSONNodeKind.Object or JSONNodeKind.Null || keyNode.Value is null)
         {
             return default!;
         }
 
-        if (string.IsNullOrWhiteSpace(keyNode.Value!) == false && converter.ConvertFromString(keyNode.Value!) is T target)
-        {
-            return target; //
-        }
-
-        return default!;
+        TypeConverter converter = TypeDescriptor.GetConverter(typeof(T));
+        return converter.ConvertFromString(null, CultureInfo.InvariantCulture, keyNode.Value) is T target ? target : default!;
     }
 
     /// <summary>
@@ -143,30 +136,26 @@ internal class JSONConfiguration : IConfiguration, IDisposable
     /// <exception cref="ObjectDisposedException">Thrown after the configuration instance has been disposed.</exception>
     public T Read<T>(string key, T value)
     {
-        if (string.IsNullOrWhiteSpace(key))
-        {
-            throw new ArgumentException($"\"{nameof(key)}\" is null or white space or contains no path segments", nameof(key));
-        }
-
+        ValidateKey(key);
         DisposedCheck();
 
-        TypeConverter converter = TypeDescriptor.GetConverter(typeof(T));
+        using ReaderWriterLockSlimExtensions.ReaderWriterLockSlimToken _ = readerWriterLockSlim.UseWriteLock();
+        DisposedCheck();
 
         JSONNode? keyNode = jsonNode.GetKeyNode(key);
-
-        if (keyNode is null || keyNode.Value is null || keyNode.NodeName is null)
+        if (keyNode is null)
         {
-            Write(key, value);
-
+            WriteCore(key, value);
             return value;
         }
 
-        if (string.IsNullOrWhiteSpace(keyNode.Value!) == false && converter.ConvertFromString(keyNode.Value!) is T target)
+        if (keyNode.Kind is JSONNodeKind.Object or JSONNodeKind.Null || keyNode.Value is null)
         {
-            return target; //
+            return default!;
         }
 
-        return default!;
+        TypeConverter converter = TypeDescriptor.GetConverter(typeof(T));
+        return converter.ConvertFromString(null, CultureInfo.InvariantCulture, keyNode.Value) is T target ? target : default!;
     }
 
     /// <summary>
@@ -179,22 +168,94 @@ internal class JSONConfiguration : IConfiguration, IDisposable
     /// <exception cref="ObjectDisposedException">Thrown after the configuration instance has been disposed.</exception>
     public void Write<T>(string key, T value)
     {
-        if (string.IsNullOrWhiteSpace(key))
+        ValidateKey(key);
+        DisposedCheck();
+
+        using ReaderWriterLockSlimExtensions.ReaderWriterLockSlimToken _ = readerWriterLockSlim.UseWriteLock();
+        DisposedCheck();
+
+        WriteCore(key, value);
+    }
+
+    private void WriteCore<T>(string key, T value)
+    {
+        JSONNode keyNode = jsonNode.GetKeyNode(key, true)!;
+        keyNode.Children.Clear();
+
+        if (value is null)
+        {
+            keyNode.Value = null;
+            keyNode.Kind = JSONNodeKind.Null;
+        }
+        else
+        {
+            TypeConverter converter = TypeDescriptor.GetConverter(typeof(T));
+            keyNode.Kind = IsStringLikeType(typeof(T))
+                ? JSONNodeKind.String
+                : JSONNodeKind.Primitive;
+            keyNode.Value = keyNode.Kind == JSONNodeKind.String
+                ? Convert.ToString(value, CultureInfo.InvariantCulture)
+                : ConvertPrimitiveToString(value, converter);
+        }
+
+        string jsonText = JSONNodeHelper.Serialize(jsonNode);
+        File.WriteAllText(configureFileName, jsonText, System.Text.Encoding.UTF8);
+    }
+
+    private static bool IsStringLikeType(Type type)
+    {
+        Type underlyingType = Nullable.GetUnderlyingType(type) ?? type;
+        return underlyingType == typeof(string)
+            || underlyingType == typeof(char)
+            || underlyingType == typeof(DateTime)
+            || underlyingType == typeof(DateTimeOffset)
+            || underlyingType == typeof(TimeSpan)
+            || underlyingType == typeof(Guid)
+            || underlyingType.IsEnum;
+    }
+
+    private static string ConvertPrimitiveToString<T>(T value, TypeConverter converter)
+    {
+        Type type = Nullable.GetUnderlyingType(typeof(T)) ?? typeof(T);
+
+        return Type.GetTypeCode(type) switch
+        {
+            TypeCode.Boolean => Convert.ToBoolean(value, CultureInfo.InvariantCulture).ToString(CultureInfo.InvariantCulture).ToLowerInvariant(),
+            TypeCode.Double => SerializeFiniteNumber(Convert.ToDouble(value, CultureInfo.InvariantCulture), "R"),
+            TypeCode.Single => SerializeFiniteNumber(Convert.ToSingle(value, CultureInfo.InvariantCulture), "R"),
+            TypeCode.Decimal or TypeCode.Byte or TypeCode.SByte or TypeCode.Int16 or TypeCode.UInt16 or
+            TypeCode.Int32 or TypeCode.UInt32 or TypeCode.Int64 or TypeCode.UInt64 =>
+                Convert.ToString(value, CultureInfo.InvariantCulture)!,
+            _ => converter.ConvertToString(null, CultureInfo.InvariantCulture, value)!,
+        };
+    }
+
+    private static string SerializeFiniteNumber(double value, string format)
+    {
+        if (double.IsNaN(value) || double.IsInfinity(value))
+        {
+            throw new FormatException("JSON cannot represent NaN or infinity.");
+        }
+
+        return value.ToString(format, CultureInfo.InvariantCulture);
+    }
+
+    private static string SerializeFiniteNumber(float value, string format)
+    {
+        if (float.IsNaN(value) || float.IsInfinity(value))
+        {
+            throw new FormatException("JSON cannot represent NaN or infinity.");
+        }
+
+        return value.ToString(format, CultureInfo.InvariantCulture);
+    }
+
+    private void ValidateKey(string key)
+    {
+        if (JSONNodeHelper.GetKeys(key).Length == 0)
         {
             throw new ArgumentException($"\"{nameof(key)}\" is null or white space or contains no path segments", nameof(key));
         }
-
-        DisposedCheck();
-
-        TypeConverter converter = TypeDescriptor.GetConverter(typeof(T));
-
-        JSONNode keyNode = jsonNode.GetKeyNode(key, true)!;
-
-        keyNode!.Value = value is null ? null : converter.ConvertToString(value);
-
-        string jsonText = JSONNodeHelper.Serialize(jsonNode);
-
-        File.WriteAllText(configureFileName, jsonText, System.Text.Encoding.UTF8);
     }
 
     /// <summary>
@@ -210,21 +271,12 @@ internal class JSONConfiguration : IConfiguration, IDisposable
         DisposedCheck();
 
         using ReaderWriterLockSlimExtensions.ReaderWriterLockSlimToken _ = readerWriterLockSlim.UseWriteLock();
+        DisposedCheck();
 
         string jsonText = File.ReadAllText(configureFileName, System.Text.Encoding.UTF8);
-        jsonNode = null!;
+        JSONNode newNode = string.IsNullOrWhiteSpace(jsonText) ? new JSONNode(null!) : JSONNodeHelper.Deserialize(jsonText);
 
-        try
-        {
-            if (string.IsNullOrWhiteSpace(jsonText) == false)
-            {
-                jsonNode = JSONNodeHelper.Deserialize(jsonText);
-            }
-        }
-        catch
-        {
-            jsonNode = new JSONNode(null!);
-        }
+        jsonNode = newNode;
     }
 
     /// <summary>
@@ -236,7 +288,10 @@ internal class JSONConfiguration : IConfiguration, IDisposable
     /// </remarks>
     void IDisposable.Dispose()
     {
-        Interlocked.Exchange(ref status, 1);
+        if (Interlocked.Exchange(ref status, 1) != 0)
+        {
+            return;
+        }
 
         if (Interlocked.Exchange(ref watcher, null) is FileSystemWatcher w)
         {
@@ -244,9 +299,13 @@ internal class JSONConfiguration : IConfiguration, IDisposable
             w.Dispose();
         }
 
-        readerWriterLockSlim?.Dispose();
+        using (readerWriterLockSlim.UseWriteLock())
+        {
+            configureFileName = null!;
+            jsonNode = new JSONNode(null!);
+        }
 
-        configureFileName = null!;
+        readerWriterLockSlim.Dispose();
     }
 
     /// <summary>
@@ -260,7 +319,27 @@ internal class JSONConfiguration : IConfiguration, IDisposable
     private async void Watcher_Changed(object sender, FileSystemEventArgs e)
     {
         await Task.Delay(100);
-        Reload();
+        if (status > 0)
+        {
+            return;
+        }
+
+        try
+        {
+            Reload();
+        }
+        catch (FormatException)
+        {
+            // Preserve the last valid snapshot when a temporary external write is incomplete.
+        }
+        catch (IOException)
+        {
+            // Preserve the last valid snapshot while the external writer closes the file.
+        }
+        catch (UnauthorizedAccessException)
+        {
+            // Preserve the last valid snapshot while the file is temporarily inaccessible.
+        }
     }
 
     /// <summary>
@@ -284,6 +363,14 @@ internal class JSONConfiguration : IConfiguration, IDisposable
         }
     }
 
+    private enum JSONNodeKind
+    {
+        Object,
+        String,
+        Primitive,
+        Null,
+    }
+
     private class JSONNode(string node)
     {
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
@@ -292,6 +379,7 @@ internal class JSONConfiguration : IConfiguration, IDisposable
         public readonly string NodeName = node;
 
         public string? Value;
+        public JSONNodeKind Kind;
 
         public JSONNode? GetKeyNode(string jsonNode, bool createNew = false)
         {
@@ -323,117 +411,156 @@ internal class JSONConfiguration : IConfiguration, IDisposable
 
     private static class JSONNodeHelper
     {
-        private static readonly Dictionary<string, string[]> nodeMaps = [];
-        private static readonly char[] splitChars = new[] { '.' };
+        private static readonly char[] splitChars = ['.'];
 
         public static string[] GetKeys(string keyPath)
         {
-            if (nodeMaps.TryGetValue(keyPath, out string[]? keys) == false)
-            {
-                lock (nodeMaps)
-                {
-                    if (nodeMaps.TryGetValue(keyPath, out keys) == false)
-                    {
-                        nodeMaps[keyPath] = keys = keyPath.Split(splitChars, StringSplitOptions.RemoveEmptyEntries);
-                    }
-                }
-            }
-
-            return keys;
+            return string.IsNullOrWhiteSpace(keyPath) ? [] : keyPath.Split(splitChars, StringSplitOptions.RemoveEmptyEntries);
         }
 
         internal static JSONNode GetNode(JSONNode current, string jsonNodeKey, bool createNew = false)
         {
-            string[] keys = JSONNodeHelper.GetKeys(jsonNodeKey);
+            string[] keys = GetKeys(jsonNodeKey);
+            if (keys.Length == 0)
+            {
+                return createNew ? current : null!;
+            }
 
             if (createNew == false)
             {
                 for (int i = 0; i < keys.Length; i++)
                 {
-                    if (current.Children.TryGetValue(keys[i], out JSONNode? node) == false || node is null)
-                    {
-                        break;
-                    }
-
-                    current = node;
-                }
-            }
-            else
-            {
-                for (int i = 0; i < keys.Length; i++)
-                {
                     if (current.Children.TryGetValue(keys[i], out JSONNode? node) == false)
                     {
-                        current.Children[keys[i]] = node = new JSONNode(keys[i]);
+                        return null!;
                     }
 
                     current = node;
+                    if (i < keys.Length - 1 && current.Kind is not JSONNodeKind.Object)
+                    {
+                        return null!;
+                    }
                 }
+
+                return current;
             }
 
-            return current!;
+            for (int i = 0; i < keys.Length; i++)
+            {
+                if (current.Children.TryGetValue(keys[i], out JSONNode? node) == false)
+                {
+                    node = new JSONNode(keys[i]) { Kind = JSONNodeKind.Object };
+                    current.Children[keys[i]] = node;
+                }
+                else if (i < keys.Length - 1 && node.Kind is not JSONNodeKind.Object)
+                {
+                    node.Children.Clear();
+                    node.Value = null;
+                    node.Kind = JSONNodeKind.Object;
+                }
+
+                current = node;
+            }
+
+            return current;
         }
 
         internal static string Serialize(JSONNode jsonNode)
         {
             StringBuilder stringBuilder = new();
-
-            stringBuilder.Append('{').AppendLine();
-
-            foreach (KeyValuePair<string, JSONNode> item in jsonNode.Children)
-            {
-                Write(item.Value, stringBuilder, 1);
-            }
-
-            RemoveEndChars(stringBuilder);
-
-            stringBuilder.AppendLine();
-
-            stringBuilder.Append('}');
-
+            AppendObject(jsonNode, stringBuilder, 0);
             return stringBuilder.ToString();
 
-            static void Write(JSONNode jsonNode, StringBuilder stringBuilder, int level)
+            static void AppendObject(JSONNode parent, StringBuilder output, int level)
             {
-                string lineWhiteSpace = new('\t', level);
-
-                stringBuilder.Append(lineWhiteSpace);
-                stringBuilder.Append('"');
-                stringBuilder.Append(jsonNode.NodeName);
-                stringBuilder.Append('"');
-                stringBuilder.Append(" : ");
-
-                if (jsonNode.Children.Count == 0)
+                if (parent.Children.Count == 0)
                 {
-                    stringBuilder.Append(jsonNode.Value ?? "null");
-                    stringBuilder.Append(',');
-                    stringBuilder.AppendLine();
+                    output.Append("{}");
                     return;
                 }
 
-                stringBuilder.Append('{');
-                stringBuilder.AppendLine();
-
-                foreach (KeyValuePair<string, JSONNode> item in jsonNode.Children)
+                output.Append('{').AppendLine();
+                int index = 0;
+                foreach (KeyValuePair<string, JSONNode> item in parent.Children)
                 {
-                    Write(item.Value, stringBuilder, level + 1);
+                    output.Append(' ', (level + 1) * 2);
+                    AppendString(output, item.Key);
+                    output.Append(": ");
+                    AppendValue(item.Value, output, level + 1);
+                    if (++index < parent.Children.Count)
+                    {
+                        output.Append(',');
+                    }
+                    output.AppendLine();
                 }
-
-                RemoveEndChars(stringBuilder);
-                stringBuilder.AppendLine();
-                stringBuilder.Append(lineWhiteSpace);
-                stringBuilder.Append('}');
-                stringBuilder.Append(',');
-                stringBuilder.AppendLine();
+                output.Append(' ', level * 2);
+                output.Append('}');
             }
 
-            static void RemoveEndChars(StringBuilder stringBuilder)
+            static void AppendValue(JSONNode node, StringBuilder output, int level)
             {
-                string newLine = Environment.NewLine;
+                if (node.Kind == JSONNodeKind.Object || node.Children.Count != 0)
+                {
+                    AppendObject(node, output, level);
+                    return;
+                }
 
-                int charCount = newLine.Length + 1;
+                switch (node.Kind)
+                {
+                    case JSONNodeKind.String:
+                        AppendString(output, node.Value);
+                        break;
+                    case JSONNodeKind.Null:
+                        output.Append("null");
+                        break;
+                    default:
+                        output.Append(node.Value ?? "null");
+                        break;
+                }
+            }
 
-                stringBuilder.Remove(stringBuilder.Length - charCount, charCount);
+            static void AppendString(StringBuilder output, string? value)
+            {
+                output.Append('"');
+                foreach (char c in value ?? string.Empty)
+                {
+                    switch (c)
+                    {
+                        case '"':
+                            output.Append("\\\"");
+                            break;
+                        case '\\':
+                            output.Append("\\\\");
+                            break;
+                        case '\b':
+                            output.Append("\\b");
+                            break;
+                        case '\f':
+                            output.Append("\\f");
+                            break;
+                        case '\n':
+                            output.Append("\\n");
+                            break;
+                        case '\r':
+                            output.Append("\\r");
+                            break;
+                        case '\t':
+                            output.Append("\\t");
+                            break;
+                        default:
+                            if (char.IsControl(c))
+                            {
+                                output.Append("\\u");
+                                output.Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                            }
+                            else
+                            {
+                                output.Append(c);
+                            }
+                            break;
+                    }
+                }
+                output.Append('"');
             }
         }
 
@@ -491,24 +618,33 @@ internal class JSONConfiguration : IConfiguration, IDisposable
                 }
 
                 Advance();
-                JSONNode root = new("root");
+                JSONNode root = new("root") { Kind = JSONNodeKind.Object };
                 ParseObjectMembers(root);
-                SkipWhite();
                 if (Current() != '}')
                 {
                     throw new FormatException("unclosed root object");
                 }
 
                 Advance();
+                SkipWhite();
+                if (HasMore())
+                {
+                    throw new FormatException("unexpected content after root object");
+                }
+
                 return root;
             }
 
             private void ParseObjectMembers(JSONNode parentNode)
             {
                 SkipWhite();
-                while (HasMore() && Current() != '}')
+                if (Current() == '}')
                 {
-                    // 解析 key
+                    return;
+                }
+
+                while (HasMore())
+                {
                     if (Current() != '"')
                     {
                         throw new FormatException("expect key string");
@@ -524,18 +660,30 @@ internal class JSONConfiguration : IConfiguration, IDisposable
                     Advance();
                     SkipWhite();
 
-                    // 解析 value
-                    JSONNode child = new(key);
+                    JSONNode child = new(key) { Kind = JSONNodeKind.Object };
                     ParseValue(child);
                     parentNode.Children[key] = child;
 
                     SkipWhite();
-                    if (Current() == ',')
+                    if (Current() == '}')
                     {
-                        Advance();
-                        SkipWhite();
+                        return;
+                    }
+
+                    if (Current() != ',')
+                    {
+                        throw new FormatException("expect ',' between object members");
+                    }
+
+                    Advance();
+                    SkipWhite();
+                    if (Current() == '}')
+                    {
+                        throw new FormatException("trailing comma is not allowed");
                     }
                 }
+
+                throw new FormatException("unclosed object");
             }
 
             private void ParseValue(JSONNode node)
@@ -544,19 +692,54 @@ internal class JSONConfiguration : IConfiguration, IDisposable
                 char c = Current();
                 if (c == '"')
                 {
+                    node.Kind = JSONNodeKind.String;
                     node.Value = ParseStringLiteral();
                 }
                 else if (c == '{')
                 {
                     Advance();
+                    node.Kind = JSONNodeKind.Object;
                     ParseObjectMembers(node);
+                    if (Current() != '}')
+                    {
+                        throw new FormatException("unclosed object");
+                    }
+                    Advance();
                 }
                 else
                 {
-                    node.Value =
-                        c == '[' ? throw new FormatException("array is not supported in this model")
-                        : c == 't' || c == 'f' || c == 'n' || char.IsDigit(c) || c == '-' ? ParsePrimitiveRaw()
-                        : throw new FormatException($"unexpected char {c} at pos {_pos}");
+                    if (c == '[')
+                    {
+                        throw new FormatException("array is not supported in this model");
+                    }
+
+                    if (c == 't' || c == 'f' || c == 'n' || char.IsDigit(c) || c == '-')
+                    {
+                        string raw = ParsePrimitiveRaw();
+                        if (raw == "null")
+                        {
+                            node.Kind = JSONNodeKind.Null;
+                            node.Value = null;
+                        }
+                        else if (raw is "true" or "false")
+                        {
+                            node.Kind = JSONNodeKind.Primitive;
+                            node.Value = raw;
+                        }
+                        else if (IsValidJsonNumber(raw))
+                        {
+                            node.Kind = JSONNodeKind.Primitive;
+                            node.Value = raw;
+                        }
+                        else
+                        {
+                            throw new FormatException($"invalid primitive '{raw}'");
+                        }
+                    }
+                    else
+                    {
+                        throw new FormatException($"unexpected char {c} at pos {_pos}");
+                    }
                 }
             }
 
@@ -564,51 +747,129 @@ internal class JSONConfiguration : IConfiguration, IDisposable
             {
                 Advance();
                 StringBuilder sb = new();
-                while (HasMore() && Current() != '"')
+                while (HasMore())
                 {
-                    if (Current() == '\\')
+                    char c = Current();
+                    if (c == '"')
                     {
                         Advance();
-                        if (HasMore())
+                        return sb.ToString();
+                    }
+
+                    if (c != '\\')
+                    {
+                        if (char.IsControl(c))
                         {
-                            sb.Append(Current());
-                            Advance();
+                            throw new FormatException("unescaped control character in string");
                         }
-                    }
-                    else
-                    {
-                        sb.Append(Current());
+                        sb.Append(c);
                         Advance();
+                        continue;
                     }
-                }
-                if (!HasMore())
-                {
-                    throw new FormatException("unclosed string");
+
+                    Advance();
+                    if (!HasMore())
+                    {
+                        throw new FormatException("unclosed string escape");
+                    }
+
+                    c = Current();
+                    Advance();
+                    switch (c)
+                    {
+                        case '"': sb.Append('"'); break;
+                        case '\\': sb.Append('\\'); break;
+                        case '/': sb.Append('/'); break;
+                        case 'b': sb.Append('\b'); break;
+                        case 'f': sb.Append('\f'); break;
+                        case 'n': sb.Append('\n'); break;
+                        case 'r': sb.Append('\r'); break;
+                        case 't': sb.Append('\t'); break;
+                        case 'u':
+                            if (_pos + 4 > _src.Length)
+                            {
+                                throw new FormatException("invalid unicode escape");
+                            }
+                            if (!int.TryParse(_src.Substring(_pos, 4), NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int codePoint))
+                            {
+                                throw new FormatException("invalid unicode escape");
+                            }
+                            sb.Append((char)codePoint);
+                            _pos += 4;
+                            break;
+                        default:
+                            throw new FormatException($"invalid escape sequence \\{c}");
+                    }
                 }
 
-                Advance();
-                return sb.ToString();
+                throw new FormatException("unclosed string");
             }
 
-            private unsafe string ParsePrimitiveRaw()
+            private string ParsePrimitiveRaw()
             {
                 int start = _pos;
-
                 while (HasMore() && !char.IsWhiteSpace(Current()) && Current() != ',' && Current() != '}' && Current() != ']')
                 {
                     Advance();
                 }
 
-                int length = _pos - start;
+                return _src.Substring(start, _pos - start);
+            }
 
-                char* chars = stackalloc char[length];
-
-                for (int i = 0; i < length; i++)
+            private static bool IsValidJsonNumber(string value)
+            {
+                if (value.Length == 0)
                 {
-                    chars[i] = _src[i + start];
+                    return false;
                 }
 
-                return new string(chars, 0, length);
+                int i = 0;
+                if (value[i] == '-')
+                {
+                    i++;
+                    if (i == value.Length)
+                    {
+                        return false;
+                    }
+                }
+
+                if (value[i] == '0')
+                {
+                    i++;
+                }
+                else if (value[i] >= '1' && value[i] <= '9')
+                {
+                    while (i < value.Length && char.IsDigit(value[i])) i++;
+                }
+                else
+                {
+                    return false;
+                }
+
+                if (i < value.Length && value[i] == '.')
+                {
+                    i++;
+                    int fractionStart = i;
+                    while (i < value.Length && char.IsDigit(value[i])) i++;
+                    if (i == fractionStart)
+                    {
+                        return false;
+                    }
+                }
+
+                if (i < value.Length && (value[i] == 'e' || value[i] == 'E'))
+                {
+                    i++;
+                    if (i < value.Length && (value[i] == '+' || value[i] == '-')) i++;
+                    int exponentStart = i;
+                    while (i < value.Length && char.IsDigit(value[i])) i++;
+                    if (i == exponentStart)
+                    {
+                        return false;
+                    }
+                }
+
+                return i == value.Length;
             }
         }
     }
