@@ -31,5 +31,6 @@
     <IntermediateOutputPath>$(SolutionDir)\obj\$(Configuration)\$(MSBuildProjectName)</IntermediateOutputPath>
   </PropertyGroup>
 
+  <Import Project="$(SolutionDir)\GlobalCompileSettings.Version.Targets" />
   <Import Project="$(SolutionDir)\GlobalCompileSettings.Targets" />
 </Project>

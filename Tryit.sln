@@ -9,6 +9,7 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".solutionItems", ".solution
 	ProjectSection(SolutionItems) = preProject
 		.csharpierrc.json = .csharpierrc.json
 		GlobalCompileSettings.Targets = GlobalCompileSettings.Targets
+		GlobalCompileSettings.Version.Targets = GlobalCompileSettings.Version.Targets
 	EndProjectSection
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TryitTest", "TryitTest\TryitTest.csproj", "{FA644F37-0276-470F-A9E8-17E0A31F96E2}"
