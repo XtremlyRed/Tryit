@@ -40,6 +40,7 @@ public class BindingCommandAsync : BindingCommandBase<object>, IBindingCommandAs
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Func<TaskEx> execute;
 
+    /// <summary>Optional predicate determining whether the asynchronous command may execute.</summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Func<bool>? canExecute;
 
@@ -56,24 +57,42 @@ public class BindingCommandAsync : BindingCommandBase<object>, IBindingCommandAs
         this.canExecute = canExecute;
     }
 
+    /// <summary>
+    /// Determines whether the asynchronous command can execute based on the command state and optional predicate.
+    /// </summary>
+    /// <returns><see langword="true"/> when the command is not executing and its predicate allows execution; otherwise, <see langword="false"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool CanExecute()
     {
         return !IsExecuting && (canExecute?.Invoke() ?? true);
     }
 
+    /// <summary>
+    /// Invokes the asynchronous execution delegate.
+    /// </summary>
+    /// <returns>The task returned by the configured execution delegate.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public TaskEx ExecuteAsync()
     {
         return execute();
     }
 
+    /// <summary>
+    /// Determines whether this command can execute for the supplied target.
+    /// </summary>
+    /// <param name="target">The target value supplied by the command binding. It is not used by this parameterless command.</param>
+    /// <returns><see langword="true"/> when the command can execute; otherwise, <see langword="false"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal override bool CanExecuteInternal(object target)
     {
         return CanExecute();
     }
 
+    /// <summary>
+    /// Executes the configured asynchronous delegate for the supplied target.
+    /// </summary>
+    /// <param name="target">The target value supplied by the command binding. It is not used by this parameterless command.</param>
+    /// <returns>The task returned by <see cref="ExecuteAsync"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal override TaskEx ExecuteInternalAsync(object target)
     {
@@ -81,9 +100,10 @@ public class BindingCommandAsync : BindingCommandBase<object>, IBindingCommandAs
     }
 
     /// <summary>
-    ///
+    /// Converts an asynchronous function into a <see cref="BindingCommandAsync"/>.
     /// </summary>
-    /// <param name="commandAction"></param>
+    /// <param name="commandAction">The asynchronous operation to execute when the command is invoked.</param>
+    /// <returns>A command wrapping the supplied asynchronous function.</returns>
     public static implicit operator BindingCommandAsync(Func<TaskEx> commandAction)
     {
         return new BindingCommandAsync(commandAction);

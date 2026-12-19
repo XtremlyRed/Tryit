@@ -54,24 +54,23 @@ internal static class SemaphoreSlimExtensions
     }
 
     /// <summary>
-    /// Lightweight token object returned by the extension methods. The token holds a reference
-    /// to the semaphore and returns to the pool when disposed. The field is internal to allow
-    /// the pool reset action to clear it efficiently.
+    /// Lightweight token returned by the extension methods. It holds a reference to the acquired
+    /// semaphore and releases it when disposed.
     /// </summary>
+    /// <param name="semaphore">The acquired semaphore to release when the token is disposed, or null.</param>
     public struct ExclusiveLock(SemaphoreSlim? semaphore) : IDisposable
     {
         /// <summary>
-        /// Semaphore associated with this token. Cleared on dispose to avoid double-returning
-        /// the token to the pool.
+        /// Semaphore associated with this token. Cleared on dispose to avoid releasing it twice
+        /// through the same token instance.
         /// </summary>
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
         private SemaphoreSlim? semaphore = semaphore;
 
         /// <summary>
-        /// Releases the semaphore and returns this token to the pool. The implementation attempts
-        /// to exchange the semaphore field to null; if a non-null value is observed it will be
-        /// returned to the pool. Using Interlocked.Exchange prevents races if Dispose is called
-        /// concurrently.
+        /// Releases the semaphore once through this token instance. The implementation exchanges
+        /// the semaphore field to null before releasing it, preventing concurrent calls on the same
+        /// instance from releasing it more than once.
         /// </summary>
         void IDisposable.Dispose()
         {

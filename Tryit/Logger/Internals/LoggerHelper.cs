@@ -92,6 +92,7 @@ internal static class LoggerHelper
     /// The loop waits briefly while work is being written and backs off to a longer interval after an idle period.
     /// An exception from one writer is isolated so other writers continue to be serviced.
     /// </remarks>
+    /// <returns>A task representing the continuous writer polling loop.</returns>
     private static async Task LoopWriteAsync()
     {
         int counter = 0;

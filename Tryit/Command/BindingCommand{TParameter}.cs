@@ -42,6 +42,7 @@ public class BindingCommand<TParameter> : BindingCommandBase<TParameter>, IComma
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Action<TParameter> execute;
 
+    /// <summary>Optional predicate evaluated against the command parameter.</summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Func<TParameter, bool>? canExecute;
 
@@ -58,24 +59,43 @@ public class BindingCommand<TParameter> : BindingCommandBase<TParameter>, IComma
         this.canExecute = canExecute;
     }
 
+    /// <summary>
+    /// Determines whether the command can execute for the supplied parameter.
+    /// </summary>
+    /// <param name="parameter">The parameter to evaluate.</param>
+    /// <returns><see langword="true"/> when the command is not executing and the parameter passes its predicate; otherwise, <see langword="false"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool CanExecute(TParameter parameter)
     {
         return !IsExecuting && CanExecuteInternal(parameter);
     }
 
+    /// <summary>
+    /// Executes the configured action with the supplied parameter.
+    /// </summary>
+    /// <param name="parameter">The parameter passed to the execution action.</param>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Execute(TParameter parameter)
     {
         execute(parameter);
     }
 
+    /// <summary>
+    /// Determines whether the command can execute for the supplied parameter.
+    /// </summary>
+    /// <param name="target">The parameter to evaluate with the optional execution predicate.</param>
+    /// <returns><see langword="true"/> when no predicate is configured or the predicate accepts the parameter; otherwise, <see langword="false"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal override bool CanExecuteInternal(TParameter target)
     {
         return canExecute?.Invoke(target) ?? true;
     }
 
+    /// <summary>
+    /// Executes the action synchronously and returns a completed task for the binding infrastructure.
+    /// </summary>
+    /// <param name="target">The parameter passed to <see cref="Execute(TParameter)"/>.</param>
+    /// <returns>A completed task after the action has executed.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal override TaskEx ExecuteInternalAsync(TParameter target)
     {
@@ -87,6 +107,7 @@ public class BindingCommand<TParameter> : BindingCommandBase<TParameter>, IComma
     /// Converts an action that takes a parameter into a BindingCommand that can be used for binding in a UI context.
     /// </summary>
     /// <param name="commandAction">An action that defines the logic to execute when the command is invoked.</param>
+    /// <returns>A command wrapping the supplied action.</returns>
     public static implicit operator BindingCommand<TParameter>(Action<TParameter> commandAction)
     {
         return new BindingCommand<TParameter>(commandAction);

@@ -645,6 +645,7 @@ public static partial class EnumerableExtensions
     /// <param name="targets">The collection to be divided into smaller segments.</param>
     /// <param name="segmentSize">Specifies the maximum number of elements in each chunk.</param>
     /// <returns>An enumerable collection of chunks, each containing up to the specified number of elements.</returns>
+    /// <summary>Partitions a sequence into consecutive chunks of at most the specified size.</summary>
     public static IEnumerable<IEnumerable<TSource>> Chunk<TSource>(this IEnumerable<TSource> targets, int segmentSize)
     {
         if (targets is null || segmentSize < 1)

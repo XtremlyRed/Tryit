@@ -26,6 +26,7 @@ internal class LoggerItem
     /// </summary>
     private static readonly string[] Strings3 = new string[1000];
 
+    /// <summary>Initializes the cached two- and three-digit strings used for log formatting.</summary>
     static LoggerItem()
     {
         for (int i = 0; i < 100; i++)
@@ -162,6 +163,8 @@ internal class LoggerItem
         stringBuilder.CopyTo(0, charArray, 0, charLength = stringBuilder.Length);
     }
 
+    /// <summary>Appends a text label for the log severity to the shared formatter.</summary>
+    /// <param name="level">The severity to append.</param>
     private static void AppendLoggerLevel(LoggerLevel level)
     {
         switch (level)

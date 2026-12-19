@@ -52,10 +52,10 @@ public static class TaskExtensions
     }
 
     /// <summary>
-    ///
+    /// Creates a configured task awaiter that delays for the specified time span.
     /// </summary>
-    /// <param name="tasks"></param>
-    /// <returns></returns>
+    /// <param name="tasks">The delay duration.</param>
+    /// <returns>A configured task awaiter that completes after the delay.</returns>
     public static ConfiguredTaskAwaitable.ConfiguredTaskAwaiter GetAwaiter(this TimeSpan tasks)
     {
         return Task.Delay(tasks).ConfigureAwait(false).GetAwaiter();

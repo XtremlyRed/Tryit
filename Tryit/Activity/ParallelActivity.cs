@@ -52,6 +52,8 @@ public class ParallelActivity : CompositeActivity
     /// queued work completes, the inherited <see cref="TaskCompletionSource{TResult}"/> is completed with
     /// either a successful result or an exception.
     /// </remarks>
+    /// <param name="Activity">The activity to execute.</param>
+    /// <param name="Context">The context supplied to the activity.</param>
     private class ActivityCompletionSource(Activity Activity, IContext Context) : TaskCompletionSource<bool>
     {
         /// <summary>

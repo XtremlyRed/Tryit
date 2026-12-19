@@ -39,6 +39,7 @@ public class BindingCommand : BindingCommandBase<object>, IBindingCommand, IComm
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Action execute;
 
+    /// <summary>Optional predicate determining whether the command may execute.</summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Func<bool>? canExecute;
 
@@ -64,18 +65,32 @@ public class BindingCommand : BindingCommandBase<object>, IBindingCommand, IComm
         execute.Invoke();
     }
 
+    /// <summary>
+    /// Determines whether the command can execute based on the command state and optional predicate.
+    /// </summary>
+    /// <returns><see langword="true"/> when the command is not executing and its predicate allows execution; otherwise, <see langword="false"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool CanExecute()
     {
         return !IsExecuting && (canExecute?.Invoke() ?? true);
     }
 
+    /// <summary>
+    /// Determines whether this command can execute for the supplied target.
+    /// </summary>
+    /// <param name="target">The target value supplied by the command binding. It is not used by this parameterless command.</param>
+    /// <returns><see langword="true"/> when the command can execute; otherwise, <see langword="false"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal override bool CanExecuteInternal(object target)
     {
         return CanExecute();
     }
 
+    /// <summary>
+    /// Executes the command action asynchronously through the binding infrastructure.
+    /// </summary>
+    /// <param name="target">The target value supplied by the command binding. It is not used by this parameterless command.</param>
+    /// <returns>A completed task because the synchronous action is executed directly.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal override TaskEx ExecuteInternalAsync(object target)
     {
@@ -97,6 +112,7 @@ public class BindingCommand : BindingCommandBase<object>, IBindingCommand, IComm
     /// Converts an Action delegate into a BindingCommand instance.
     /// </summary>
     /// <param name="commandAction">Represents the method to be executed when the command is invoked.</param>
+    /// <returns>A command wrapping the supplied action.</returns>
     public static implicit operator BindingCommand(Action commandAction)
     {
         return new BindingCommand(commandAction);

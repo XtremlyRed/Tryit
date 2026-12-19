@@ -11,6 +11,8 @@ namespace Tryit.Logger.Internals;
 /// <see cref="LoggerWriter"/>. Formatting and file I/O are performed later by the writer pipeline;
 /// these methods do not synchronously flush a message to disk.
 /// </remarks>
+/// <param name="hostName">The host label attached to records from this logger.</param>
+/// <param name="loggerWriter">The writer that queues the records.</param>
 [DebuggerDisplay("[ Source : {hostName} ]  [ Path : {loggerWriter} ]")]
 [EditorBrowsable(EditorBrowsableState.Never)]
 internal partial class Logger(string hostName, LoggerWriter loggerWriter) : ILogger

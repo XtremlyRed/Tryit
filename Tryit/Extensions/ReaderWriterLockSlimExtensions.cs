@@ -11,6 +11,8 @@ namespace Tryit;
 /// </remarks>
 public static class ReaderWriterLockSlimExtensions
 {
+    /// <summary>Provides scoped acquisition operations for a reader-writer lock.</summary>
+    /// <param name="readerWriterLockSlim">The lock to acquire through these operations.</param>
     extension(ReaderWriterLockSlim readerWriterLockSlim)
     {
         /// <summary>
@@ -79,6 +81,7 @@ public static class ReaderWriterLockSlimExtensions
     public readonly struct ReaderWriterLockSlimToken : IDisposable
     {
 
+        /// <summary>The lock whose acquired mode is released when this token is disposed.</summary>
         [DebuggerBrowsable(DebuggerBrowsableState.Never)]
         private readonly ReaderWriterLockSlim readerWriterLockSlim;
 

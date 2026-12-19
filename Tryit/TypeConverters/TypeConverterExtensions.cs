@@ -20,24 +20,41 @@ public static class TypeConverterExtensions
     private static readonly ConcurrentDictionary<(Type From, Type To), Delegate> typedConverters = new();
 
     /// <summary>Starts a strongly typed conversion without routing the source through object.</summary>
+    /// <typeparam name="TFrom">The type of the source value.</typeparam>
+    /// <param name="value">The value to convert.</param>
+    /// <returns>A typed conversion wrapper for the source value.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static TypedConversion<TFrom> Typed<TFrom>(this TFrom value)
     {
         return new(value);
     }
 
+    /// <summary>Determines whether a type can represent a null value.</summary>
+    /// <typeparam name="T">The type to inspect.</typeparam>
+    /// <returns>True for reference or nullable value types; otherwise false.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool CanBeNull<T>()
     {
         return !typeof(T).IsValueType || Nullable.GetUnderlyingType(typeof(T)) is not null;
     }
 
+    /// <summary>Checks whether a generic value represents null.</summary>
+    /// <typeparam name="T">The declared value type.</typeparam>
+    /// <param name="value">The value to inspect.</param>
+    /// <returns>True when the value is null; otherwise false.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool IsNull<T>(T value)
     {
         return !typeof(T).IsValueType ? value is null : Nullable.GetUnderlyingType(typeof(T)) is not null && EqualityComparer<T>.Default.Equals(value, default!);
     }
 
+    /// <summary>Converts a source value using a registered converter or a cached typed converter.</summary>
+    /// <typeparam name="TFrom">The source type.</typeparam>
+    /// <typeparam name="TTo">The target type.</typeparam>
+    /// <param name="from">The source value.</param>
+    /// <param name="culture">The conversion culture, or null to use the current culture.</param>
+    /// <returns>The converted target value.</returns>
+    /// <exception cref="InvalidCastException">The value cannot be converted to the target type.</exception>
     private static TTo ConvertTyped<TFrom, TTo>(TFrom from, CultureInfo? culture)
     {
         culture ??= CultureInfo.CurrentCulture;
@@ -81,10 +98,16 @@ public static class TypeConverterExtensions
     }
 
     /// <summary>A strongly typed conversion source that infers its input type and lets the caller specify only the target type.</summary>
+    /// <typeparam name="TFrom">The type of the source value.</typeparam>
     public readonly ref struct TypedConversion<TFrom>
     {
+        /// <summary>The source value supplied for typed conversion.</summary>
         private readonly TFrom value;
 
+        /// <summary>
+        /// Initializes a typed conversion with the source value.
+        /// </summary>
+        /// <param name="value">The source value to convert.</param>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         internal TypedConversion(TFrom value)
         {
@@ -92,6 +115,8 @@ public static class TypeConverterExtensions
         }
 
         /// <summary>Converts the source value to the requested type using the current culture.</summary>
+        /// <typeparam name="TTo">The desired target type.</typeparam>
+        /// <returns>The value converted to the target type using the current culture.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TTo ConvertTo<TTo>()
         {
@@ -99,6 +124,9 @@ public static class TypeConverterExtensions
         }
 
         /// <summary>Converts the source value to the requested type using the specified culture.</summary>
+        /// <typeparam name="TTo">The desired target type.</typeparam>
+        /// <param name="culture">The conversion culture, or null to use the current culture.</param>
+        /// <returns>The value converted to the target type.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public TTo ConvertTo<TTo>(CultureInfo? culture)
         {
@@ -106,10 +134,18 @@ public static class TypeConverterExtensions
         }
     }
 
+    /// <summary>Builds and stores the converter for a specific pair of source and target types.</summary>
+    /// <typeparam name="TFrom">The source type.</typeparam>
+    /// <typeparam name="TTo">The target type.</typeparam>
     private static class TypedConverterCache<TFrom, TTo>
     {
+        /// <summary>
+        /// Gets the cached converter that supplies the source culture when performing a typed conversion.
+        /// </summary>
         internal static readonly Func<TFrom, CultureInfo, TTo> Converter = Create();
 
+        /// <summary>Compiles a converter for the source and target types, or a delegate that throws when conversion is unsupported.</summary>
+        /// <returns>The compiled converter delegate.</returns>
         private static Func<TFrom, CultureInfo, TTo> Create()
         {
             ParameterExpression source = Expression.Parameter(typeof(TFrom), "source");
@@ -208,6 +244,11 @@ public static class TypeConverterExtensions
             return Expression.Lambda<Func<TFrom, CultureInfo, TTo>>(throwExpression, source, culture).Compile();
         }
 
+        /// <summary>Parses an enum value from a string without case sensitivity.</summary>
+        /// <typeparam name="TEnum">The enum type to parse.</typeparam>
+        /// <param name="value">The enum name or numeric representation.</param>
+        /// <param name="culture">The conversion culture; enum parsing does not use this argument.</param>
+        /// <returns>The parsed enum value.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static TEnum ParseEnum<TEnum>(string value, CultureInfo culture)
             where TEnum : struct, Enum
@@ -215,12 +256,18 @@ public static class TypeConverterExtensions
             return Enum.TryParse(value, ignoreCase: true, out TEnum result) ? result : throw new ArgumentException($"'{value}' is not a valid {typeof(TEnum)} value.", nameof(value));
         }
 
+        /// <summary>Parses a string containing exactly one character.</summary>
+        /// <param name="value">The string to parse.</param>
+        /// <returns>The single character.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static char ParseChar(string value)
         {
             return value.Length != 1 ? throw new FormatException("A single character is required.") : value[0];
         }
 
+        /// <summary>Determines whether a type has a supported numeric or character type code.</summary>
+        /// <param name="type">The type to inspect.</param>
+        /// <returns>True for a supported numeric or character type code; otherwise false.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static bool IsNumeric(Type type)
         {

@@ -50,13 +50,13 @@ public static class StringExtensions
 #if NET472 || NET451
 
     /// <summary>
-    ///
+    /// Determines whether a string contains a child string using the requested comparison mode.
     /// </summary>
-    /// <typeparam name="T"></typeparam>
-    /// <param name="source"></param>
-    /// <param name="childStr"></param>
-    /// <param name="comparisonType"></param>
-    /// <returns></returns>
+    /// <typeparam name="T">The source type, retained for compatibility with the generic overload.</typeparam>
+    /// <param name="source">The string to search.</param>
+    /// <param name="childStr">The value to search for.</param>
+    /// <param name="comparisonType">The culture and case comparison rules to use.</param>
+    /// <returns><see langword="true"/> when the string contains the child value; otherwise, <see langword="false"/>.</returns>
     public static bool Contains<T>(this string source, string childStr, StringComparison comparisonType = StringComparison.CurrentCultureIgnoreCase)
     {
         if (source is null || childStr is null)

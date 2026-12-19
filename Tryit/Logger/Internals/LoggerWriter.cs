@@ -375,6 +375,8 @@ internal partial class LoggerWriter : ConcurrentQueue<LoggerItem>
 
     #endregion
 
+    /// <summary>Runs retention cleanup at most once per date when retention is enabled.</summary>
+    /// <param name="dateTime">The date used to decide whether cleanup is due and calculate the cutoff.</param>
     private void CleanupExpiredFilesIfNeeded(DateTime dateTime)
     {
         int retentionDays = LoggerHelper.RecordDay;
@@ -389,6 +391,12 @@ internal partial class LoggerWriter : ConcurrentQueue<LoggerItem>
         lastRetentionCleanupDate = dateTime.Date;
     }
 
+    /// <summary>
+    /// Removes log files older than the configured retention period from a directory.
+    /// </summary>
+    /// <param name="directoryPath">The directory containing rotated log files.</param>
+    /// <param name="dateTime">The reference date used to calculate the retention cutoff.</param>
+    /// <param name="retentionDays">The maximum number of days that a log file is retained.</param>
     internal static void CleanupExpiredLogFiles(string directoryPath, DateTime dateTime, int retentionDays)
     {
         if (retentionDays <= 0)
@@ -419,6 +427,9 @@ internal partial class LoggerWriter : ConcurrentQueue<LoggerItem>
         }
     }
 
+    /// <summary>Checks whether a file name ends in a positive rotation index and the log extension.</summary>
+    /// <param name="fileName">The file name to examine.</param>
+    /// <returns>True for a recognized rotated log filename; otherwise false.</returns>
     private static bool HasLoggerRotationSuffix(string fileName)
     {
         int extensionStart = fileName.Length - LoggerHelper.LoggerFileExtension.Length;

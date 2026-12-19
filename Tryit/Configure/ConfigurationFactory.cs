@@ -46,7 +46,7 @@ public static class ConfigurationFactory
     /// </returns>
     /// <remarks>
     /// If no entry exists, or if the cached instance has been disposed, this method creates a new
-    /// <see cref="jsonConfiguration"/>. Setting <paramref name="reload"/> also replaces a live instance,
+    /// <see cref="JSONConfiguration"/>. Setting <paramref name="reload"/> also replaces a live instance,
     /// disposing it before the replacement is cached.
     /// </remarks>
     /// <exception cref="ArgumentException">
@@ -96,6 +96,7 @@ public static class ConfigurationFactory
     /// <summary>
     /// Adds cache-related convenience members to <see cref="IConfiguration"/> instances managed by this factory.
     /// </summary>
+    /// <param name="configuration">The configuration instance used as the extension receiver.</param>
     extension(IConfiguration configuration)
     {
         /// <summary>

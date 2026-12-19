@@ -34,6 +34,7 @@ public static class SynchronizationContextExtensions
     /// This type encapsulates related behavior and state for post func map. Callers should use the public members documented on this type rather than implementation details.
     /// </remarks>
     /// <typeparam name="T">The type used for t operations.</typeparam>
+    /// <param name="action">The function to execute on the synchronization context.</param>
     private class PostFuncMap<T>(Func<T> action) : TaskCompletionSource<T>
     {
         /// <summary>
@@ -50,6 +51,8 @@ public static class SynchronizationContextExtensions
     /// </remarks>
     /// <typeparam name="T1">The type used for t1 operations.</typeparam>
     /// <typeparam name="T">The type used for t operations.</typeparam>
+    /// <param name="parameter1">The argument passed to the function.</param>
+    /// <param name="action">The function to execute on the synchronization context.</param>
     private class PostFuncMap<T1, T>(T1 parameter1, Func<T1, T> action) : TaskCompletionSource<T>
     {
         /// <summary>
@@ -72,6 +75,9 @@ public static class SynchronizationContextExtensions
     /// <typeparam name="T1">The type used for t1 operations.</typeparam>
     /// <typeparam name="T2">The type used for t2 operations.</typeparam>
     /// <typeparam name="T">The type used for t operations.</typeparam>
+    /// <param name="parameter1">The first argument passed to the function.</param>
+    /// <param name="parameter2">The second argument passed to the function.</param>
+    /// <param name="action">The function to execute on the synchronization context.</param>
     private class PostFuncMap<T1, T2, T>(T1 parameter1, T2 parameter2, Func<T1, T2, T> action) : TaskCompletionSource<T>
     {
         /// <summary>
@@ -97,6 +103,7 @@ public static class SynchronizationContextExtensions
     /// This type encapsulates related behavior and state for post func map async. Callers should use the public members documented on this type rather than implementation details.
     /// </remarks>
     /// <typeparam name="T">The type used for t operations.</typeparam>
+    /// <param name="action">The asynchronous function to execute on the synchronization context.</param>
     private class PostFuncMapAsync<T>(Func<Task<T>> action) : TaskCompletionSource<T>
     {
         /// <summary>
@@ -113,6 +120,8 @@ public static class SynchronizationContextExtensions
     /// </remarks>
     /// <typeparam name="T1">The type used for t1 operations.</typeparam>
     /// <typeparam name="T">The type used for t operations.</typeparam>
+    /// <param name="parameter1">The argument passed to the function.</param>
+    /// <param name="action">The asynchronous function to execute on the synchronization context.</param>
     private class PostFuncMapAsync<T1, T>(T1 parameter1, Func<T1, Task<T>> action) : TaskCompletionSource<T>
     {
         /// <summary>
@@ -135,6 +144,9 @@ public static class SynchronizationContextExtensions
     /// <typeparam name="T1">The type used for t1 operations.</typeparam>
     /// <typeparam name="T2">The type used for t2 operations.</typeparam>
     /// <typeparam name="T">The type used for t operations.</typeparam>
+    /// <param name="parameter1">The first argument passed to the function.</param>
+    /// <param name="parameter2">The second argument passed to the function.</param>
+    /// <param name="action">The asynchronous function to execute on the synchronization context.</param>
     private class PostFuncMapAsync<T1, T2, T>(T1 parameter1, T2 parameter2, Func<T1, T2, Task<T>> action) : TaskCompletionSource<T>
     {
         /// <summary>
@@ -159,6 +171,7 @@ public static class SynchronizationContextExtensions
     /// <remarks>
     /// This type encapsulates related behavior and state for post action map. Callers should use the public members documented on this type rather than implementation details.
     /// </remarks>
+    /// <param name="action">The action to execute on the synchronization context.</param>
     private class PostActionMap(Action action) : TaskCompletionSource<bool>
     {
         /// <summary>
@@ -174,6 +187,8 @@ public static class SynchronizationContextExtensions
     /// This type encapsulates related behavior and state for post action map. Callers should use the public members documented on this type rather than implementation details.
     /// </remarks>
     /// <typeparam name="T1">The type used for t1 operations.</typeparam>
+    /// <param name="parameter1">The argument passed to the action.</param>
+    /// <param name="action">The action to execute on the synchronization context.</param>
     private class PostActionMap<T1>(T1 parameter1, Action<T1> action) : TaskCompletionSource<bool>
     {
         /// <summary>
@@ -195,6 +210,9 @@ public static class SynchronizationContextExtensions
     /// </remarks>
     /// <typeparam name="T1">The type used for t1 operations.</typeparam>
     /// <typeparam name="T2">The type used for t2 operations.</typeparam>
+    /// <param name="parameter1">The first argument passed to the action.</param>
+    /// <param name="parameter2">The second argument passed to the action.</param>
+    /// <param name="action">The action to execute on the synchronization context.</param>
     private class PostActionMap<T1, T2>(T1 parameter1, T2 parameter2, Action<T1, T2> action) : TaskCompletionSource<bool>
     {
         /// <summary>

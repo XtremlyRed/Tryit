@@ -31,6 +31,7 @@ public interface IAsyncCommandItem
     /// <summary>
     /// Executes the command logic asynchronously.
     /// </summary>
+    /// <returns>A task representing the asynchronous command execution.</returns>
     Task ExecuteAsync();
 }
 
@@ -161,6 +162,7 @@ public class AsyncCommandQueue<T>
     /// 1) One-time queue (<see cref="CommandType.Once"/>) in FIFO order.
     /// 2) Continuous list in round-robin order.
     /// </remarks>
+    /// <returns>A task that completes after the selected command, if any, finishes execution.</returns>
     public virtual async Task ExecuteAsync()
     {
         if (commandPacket.TryGetCommandItem(out T commandItem))

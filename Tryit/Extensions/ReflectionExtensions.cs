@@ -181,14 +181,14 @@ public static class ReflectionExtensions
     }
 
     /// <summary>
-    /// Find Member value IgnoreCase
+    /// Finds a public or non-public instance member by name using case-insensitive matching.
     /// </summary>
-    /// <param name="instance"></param>
-    /// <param name="memberName"></param>
-    /// <param name="isSetValue"></param>
-    /// <param name="setValue"></param>
-    /// <returns></returns>
-    /// <exception cref="ArgumentException"></exception>
+    /// <param name="instance">The object that owns the member.</param>
+    /// <param name="memberName">The case-insensitive member name to find.</param>
+    /// <param name="isSetValue">Whether the member is being assigned instead of read.</param>
+    /// <param name="setValue">The value to assign when <paramref name="isSetValue"/> is <see langword="true"/>.</param>
+    /// <returns>The member value, or the assigned value for a successful write.</returns>
+    /// <exception cref="ArgumentException">Thrown when the member name is not found or cannot be read or written.</exception>
     private static object? FindMemberValueIgnoreCase(object instance, string memberName, bool isSetValue = false, object? setValue = null)
     {
         const BindingFlags bindingFlags = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.IgnoreCase;

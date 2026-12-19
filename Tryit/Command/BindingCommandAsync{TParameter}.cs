@@ -42,6 +42,7 @@ public class BindingCommandAsync<TParameter> : BindingCommandBase<TParameter>, I
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Func<TParameter, TaskEx> execute;
 
+    /// <summary>Optional predicate evaluated against the command parameter.</summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Func<TParameter, bool>? canExecute;
 
@@ -58,21 +59,41 @@ public class BindingCommandAsync<TParameter> : BindingCommandBase<TParameter>, I
         this.canExecute = canExecute;
     }
 
+    /// <summary>
+    /// Determines whether the command can execute for the supplied parameter.
+    /// </summary>
+    /// <param name="target">The parameter to evaluate with the optional execution predicate.</param>
+    /// <returns><see langword="true"/> when no predicate is configured or the predicate accepts the parameter; otherwise, <see langword="false"/>.</returns>
     internal override bool CanExecuteInternal(TParameter target)
     {
         return canExecute?.Invoke(target) ?? true;
     }
 
+    /// <summary>
+    /// Executes the configured asynchronous operation with the supplied parameter.
+    /// </summary>
+    /// <param name="target">The parameter passed to the execution delegate.</param>
+    /// <returns>The task returned by the execution delegate.</returns>
     internal override TaskEx ExecuteInternalAsync(TParameter target)
     {
         return execute(target);
     }
 
+    /// <summary>
+    /// Determines whether the command can execute for the supplied parameter.
+    /// </summary>
+    /// <param name="parameter">The parameter to evaluate.</param>
+    /// <returns><see langword="true"/> when the command is not executing and the parameter passes its predicate; otherwise, <see langword="false"/>.</returns>
     public bool CanExecute(TParameter parameter)
     {
         return !IsExecuting && CanExecuteInternal(parameter);
     }
 
+    /// <summary>
+    /// Executes the asynchronous command operation with the supplied parameter.
+    /// </summary>
+    /// <param name="parameter">The parameter passed to the execution delegate.</param>
+    /// <returns>The task returned by the execution delegate.</returns>
     public TaskEx ExecuteAsync(TParameter parameter)
     {
         return ExecuteInternalAsync(parameter);
@@ -82,6 +103,7 @@ public class BindingCommandAsync<TParameter> : BindingCommandBase<TParameter>, I
     /// Converts a function that takes a parameter and returns a task into a BindingCommandAsync instance.
     /// </summary>
     /// <param name="commandAction">The function that will be executed asynchronously with a specified parameter.</param>
+    /// <returns>A command wrapping the supplied asynchronous function.</returns>
     public static implicit operator BindingCommandAsync<TParameter>(Func<TParameter, TaskEx> commandAction)
     {
         return new BindingCommandAsync<TParameter>(commandAction);

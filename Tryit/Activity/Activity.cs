@@ -108,7 +108,7 @@ public static class ActivityExtensions
     /// <summary>
     /// Adds one or more child activities to the composite activity.
     /// </summary>
-    /// <param name="compositeActivity"></param>
+    /// <param name="compositeActivity">The composite activity to which the action activity is added.</param>
     /// <param name="activities">
     /// The sequence of activities to add to the internal collection.
     /// </param>

@@ -76,6 +76,8 @@ public abstract class SimpleObjectPool<T>
     /// The lock is held only while accessing the queue.
     /// Potentially expensive user code (<c>factory</c> and <c>resetCallback</c>) is executed outside the lock.
     /// </remarks>
+    /// <typeparam name="TItem">The pooled item type.</typeparam>
+    /// <typeparam name="TTarget">The concrete implementation type associated with the pool.</typeparam>
     internal class DefaultSimpleObjectPool<TItem, TTarget> : SimpleObjectPool<TItem>
     {
         /// <summary>

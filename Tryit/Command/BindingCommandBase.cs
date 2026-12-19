@@ -13,6 +13,7 @@ namespace Tryit;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public abstract class BindingCommandBase<T> : ICommand
 {
+    /// <summary>Atomic execution flag: zero when idle and one while a command is active.</summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private int executionState;
 
@@ -21,11 +22,14 @@ public abstract class BindingCommandBase<T> : ICommand
     /// </summary>
     public bool IsExecuting => Volatile.Read(ref executionState) != 0;
 
+    /// <summary>Atomically starts execution if the command is idle.</summary>
+    /// <returns>True if execution was started; false if another execution is active.</returns>
     private bool TryBeginExecution()
     {
         return Interlocked.CompareExchange(ref executionState, 1, 0) == 0;
     }
 
+    /// <summary>Atomically clears the command execution flag.</summary>
     private void EndExecution()
     {
         Interlocked.Exchange(ref executionState, 0);
@@ -65,6 +69,8 @@ public abstract class BindingCommandBase<T> : ICommand
         return CanExecuteInternal(param);
     }
 
+    /// <summary>Executes through the binding interface, preventing concurrent execution and reporting exceptions.</summary>
+    /// <param name="parameter">The binding value, converted to the command parameter type or its default value.</param>
     async void ICommand.Execute(object? parameter)
     {
         T param = ParameterParser(ref parameter!);
@@ -98,6 +104,11 @@ public abstract class BindingCommandBase<T> : ICommand
         }
     }
 
+    /// <summary>
+    /// Converts an object supplied by the command binding to the command parameter type.
+    /// </summary>
+    /// <param name="parameter">The binding parameter to convert; on return, this value is unchanged.</param>
+    /// <returns>The parameter when it is compatible with <typeparamref name="T"/>; otherwise, the default value of <typeparamref name="T"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal T ParameterParser(ref object parameter)
     {
@@ -105,11 +116,24 @@ public abstract class BindingCommandBase<T> : ICommand
         return param;
     }
 
+    /// <summary>
+    /// Determines whether the command can execute for the specified typed parameter.
+    /// </summary>
+    /// <param name="target">The typed parameter to evaluate.</param>
+    /// <returns><see langword="true"/> when the command can execute; otherwise, <see langword="false"/>.</returns>
     internal abstract bool CanExecuteInternal(T target);
 
+    /// <summary>
+    /// Executes the command asynchronously for the specified typed parameter.
+    /// </summary>
+    /// <param name="target">The typed parameter used for execution.</param>
+    /// <returns>A task representing the command execution.</returns>
     internal abstract TaskEx ExecuteInternalAsync(T target);
 }
 
+/// <summary>
+/// Provides shared storage and handling for global binding-command exceptions.
+/// </summary>
 internal static class BindingCommandHelper
 {
     /// <summary>
@@ -118,6 +142,11 @@ internal static class BindingCommandHelper
     /// </summary>
     internal static Action<Exception>? globalCommandExceptionCallback;
 
+    /// <summary>
+    /// Passes an exception to the globally registered command exception callback, if one exists.
+    /// </summary>
+    /// <param name="ex">The exception raised while executing a command.</param>
+    /// <returns><see langword="true"/> when a global callback handled the exception; otherwise, <see langword="false"/>.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool TryCommandExceptionHandler(Exception ex)
     {

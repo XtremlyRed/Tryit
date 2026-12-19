@@ -255,6 +255,9 @@ public abstract class SimpleArrayPool<T>
         /// Try to push an array into the thread-local slot for the specified bucket index.
         /// The push succeeds only if the slot is currently empty.
         /// </summary>
+        /// <param name="indexkey">The bucket index of the slot.</param>
+        /// <param name="array">The array to store when the slot is empty.</param>
+        /// <returns>True if the array was stored; otherwise false.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool TryPush(int indexkey, T[] array)
         {
@@ -272,6 +275,9 @@ public abstract class SimpleArrayPool<T>
         /// Try to pop an array from the thread-local slot. Returns true and clears the slot when
         /// an array is present.
         /// </summary>
+        /// <param name="indexkey">The bucket index of the slot.</param>
+        /// <param name="array">Receives the array in the slot, or null when the slot is empty.</param>
+        /// <returns>True if an array was removed; otherwise false.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool TryPop(int indexkey, out T[] array)
         {
@@ -292,6 +298,8 @@ public abstract class SimpleArrayPool<T>
     /// Compute the next power-of-two greater than or equal to the provided value.
     /// The method returns at least 2 for small inputs.
     /// </summary>
+    /// <param name="value">The requested minimum value.</param>
+    /// <returns>The next power of two greater than or equal to the input, with a minimum of two.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static uint NextPowerOfTwo(int value)
     {
@@ -309,6 +317,8 @@ public abstract class SimpleArrayPool<T>
     /// <summary>
     /// Convert a power-of-two value to its bucket index by counting trailing shifts
     /// (i.e. log2(value)).</summary>
+    /// <param name="value">The power-of-two bucket size.</param>
+    /// <returns>The index obtained by counting right shifts until zero.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int BitIndex(uint value)
     {
@@ -325,6 +335,8 @@ public abstract class SimpleArrayPool<T>
     /// <summary>
     /// Determines whether the provided integer is a power of two.
     /// </summary>
+    /// <param name="x">The integer to test.</param>
+    /// <returns>True if the input is a positive power of two; otherwise false.</returns>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool IsPowerOfTwo(int x)
     {

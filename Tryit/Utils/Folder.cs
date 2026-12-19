@@ -254,6 +254,7 @@ public readonly struct Folder : IEquatable<object>, IEquatable<Folder>
     /// <summary>
     /// share a new <see cref="Folder"/> folder
     /// </summary>
+    /// <param name="folder">The folder path to store.</param>
     private Folder(string folder)
     {
         this.folder = folder;
@@ -303,9 +304,10 @@ public readonly struct Folder : IEquatable<object>, IEquatable<Folder>
     }
 
     /// <summary>
-    /// get folder string from <paramref name="folder"/>
+    /// Converts a <see cref="Folder"/> to its folder path string.
     /// </summary>
-    /// <param name="folder"></param>
+    /// <param name="folder">The folder value to convert.</param>
+    /// <returns>The folder path.</returns>
     public static implicit operator string(Folder folder)
     {
         if (AutoCreateFolder)
@@ -319,9 +321,10 @@ public readonly struct Folder : IEquatable<object>, IEquatable<Folder>
     }
 
     /// <summary>
-    /// create <see cref="Folder"/> from string
+    /// Creates a <see cref="Folder"/> from a folder path string.
     /// </summary>
-    /// <param name="path"></param>
+    /// <param name="path">The folder path to wrap.</param>
+    /// <returns>A folder value representing <paramref name="path"/>.</returns>
     public static implicit operator Folder(string path)
     {
         return new Folder(path);
@@ -372,22 +375,22 @@ public readonly struct Folder : IEquatable<object>, IEquatable<Folder>
     }
 
     /// <summary>
-    /// compare two objects for equality
+    /// Determines whether two folder values refer to the same path case-insensitively.
     /// </summary>
-    /// <param name="left"></param>
-    /// <param name="right"></param>
-    /// <returns></returns>
+    /// <param name="left">The first folder value.</param>
+    /// <param name="right">The second folder value.</param>
+    /// <returns><see langword="true"/> when both paths are equal ignoring case; otherwise, <see langword="false"/>.</returns>
     public static bool operator ==(Folder left, Folder right)
     {
         return string.Compare(left.folder, right.folder, true) == 0;
     }
 
     /// <summary>
-    /// compare two objects for not equality
+    /// Determines whether two folder values refer to different paths case-insensitively.
     /// </summary>
-    /// <param name="left"></param>
-    /// <param name="right"></param>
-    /// <returns></returns>
+    /// <param name="left">The first folder value.</param>
+    /// <param name="right">The second folder value.</param>
+    /// <returns><see langword="true"/> when the paths differ ignoring case; otherwise, <see langword="false"/>.</returns>
     public static bool operator !=(Folder left, Folder right)
     {
         return string.Compare(left.folder, right.folder, true) != 0;
