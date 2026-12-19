@@ -1,8 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFrameworks>
-		net451;
-		net472;
+    <TargetFrameworks> 
 		net6.0;
 		net8.0;
 		net10.0;
@@ -18,6 +16,10 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="PropertyChanged.Fody" Version="4.1.0" PrivateAssets="All" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference OutputItemType="Analyzer" ReferenceOutputAssembly="false" Include="..\Tryit.Generator\Tryit.Generator.csproj" />
+    <None Include="..\Tryit.Generator\bin\$(Configuration)\netstandard2.0\Tryit.Generator.dll" Pack="true" PackagePath="analyzers\dotnet\cs" Visible="false" />
   </ItemGroup>
 
   <!--<ItemGroup Condition="$(TargetFramework.StartsWith('netstandard'))">

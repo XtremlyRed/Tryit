@@ -26,7 +26,7 @@ public class ParallelActivity : CompositeActivity
     /// <remarks>
     /// Each child activity is wrapped in an internal completion map and queued to the thread pool. The
     /// returned task completes only after all child activities have finished. If one or more child
-    /// activities fail, their exceptions are captured and propagated through the awaited completion objects.
+    /// activities fail, their exceptions are propagated after every child has completed.
     /// </remarks>
     public override async TaskEx RunAsync(IContext context)
     {
@@ -41,10 +41,7 @@ public class ParallelActivity : CompositeActivity
             ThreadPool.QueueUserWorkItem(static async c => await ((ActivityCompletionSource)c!).RunAsync().ConfigureAwait(false), aMap);
         }
 
-        for (int i = 0; i < activityCompletions.Length; i++)
-        {
-            await activityCompletions[i];
-        }
+        await activityCompletions;
     }
 
     /// <summary>

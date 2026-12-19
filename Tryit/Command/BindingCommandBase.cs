@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
 namespace Tryit;
@@ -12,44 +13,33 @@ namespace Tryit;
 [EditorBrowsable(EditorBrowsableState.Never)]
 public abstract class BindingCommandBase<T> : ICommand
 {
-    /// <summary>
-    /// The field that stores the can execute value.
-    /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    private readonly Func<T, bool> canExecute;
+    private int executionState;
 
     /// <summary>
-    /// Holds the current synchronization context for the thread. It is initialized to the current synchronization context
-    /// at the time of declaration.
+    /// Indicates whether a process is currently executing.
     /// </summary>
-    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    protected SynchronizationContext SynchronizationContext = SynchronizationContext.Current!;
+    public bool IsExecuting => Volatile.Read(ref executionState) != 0;
 
-    /// <summary>
-    /// Initializes a new instance of the BindingCommandBase class with the specified execution condition delegate.
-    /// </summary>
-    /// <param name="canExecute">A delegate that determines whether the command can execute for a given parameter. If null, the command is always
-    /// considered executable.</param>
-    protected BindingCommandBase(Func<T, bool>? canExecute)
+    private bool TryBeginExecution()
     {
-        this.canExecute = canExecute ?? (i => true);
+        return Interlocked.CompareExchange(ref executionState, 1, 0) == 0;
     }
 
-    /// <summary>
-    /// Indicates whether a process is currently executing. It triggers a property change notification when the value
-    /// changes.
-    /// </summary>
-    [field: DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    public bool IsExecuting { get; protected set; }
+    private void EndExecution()
+    {
+        Interlocked.Exchange(ref executionState, 0);
+    }
 
     /// <summary>
     /// Raises the CanExecuteChanged event, notifying that the ability to execute a command may have changed. This allows
     /// UI elements to update their enabled state.
     /// </summary>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public virtual void RaiseCanExecuteChanged()
+    private void RaiseCanExecuteChanged()
     {
-        CanExecuteChanged?.Invoke(this, EventArgs.Empty);
+        EventHandler? handler = CanExecuteChanged;
+        handler?.Invoke(this, EventArgs.Empty);
     }
 
     /// <summary>
@@ -59,52 +49,85 @@ public abstract class BindingCommandBase<T> : ICommand
     public event EventHandler? CanExecuteChanged;
 
     /// <summary>
-    /// An event that is triggered when a property value changes. It allows subscribers to be notified of property
-    /// updates.
-    /// </summary>
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    /// <summary>
-    ///
-    /// </summary>
-    /// <param name="propertyName"></param>
-    protected virtual void RaisePropertyChanged(string propertyName)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    /// <summary>
     /// Determines if a command can be executed based on the provided input.
     /// </summary>
     /// <param name="parameter">An optional input that may influence the command's executability.</param>
     /// <returns>A boolean indicating whether the command can be executed.</returns>
     bool ICommand.CanExecute(object? parameter)
     {
-        return _CanExecute(parameter is T target ? target : default!);
+        if (IsExecuting)
+        {
+            return false;
+        }
+
+        T param = ParameterParser(ref parameter!);
+
+        return CanExecuteInternal(param);
     }
 
-    /// <summary>
-    /// Executes a command with the provided parameter, converting it to a specific type if possible.
-    /// </summary>
-    /// <param name="parameter">The input value that will be processed by the command execution logic.</param>
-    void ICommand.Execute(object? parameter)
+    async void ICommand.Execute(object? parameter)
     {
-        _Execute(parameter is T target ? target : default!);
+        T param = ParameterParser(ref parameter!);
+
+        await InnerExecuteAsync(this, param);
+
+        static async TaskEx InnerExecuteAsync(BindingCommandBase<T> binding, T param)
+        {
+            if (!binding.TryBeginExecution())
+            {
+                return;
+            }
+
+            try
+            {
+                binding.RaiseCanExecuteChanged();
+                await binding.ExecuteInternalAsync(param);
+            }
+            catch (Exception ex)
+            {
+                if (BindingCommandHelper.TryCommandExceptionHandler(ex) == false)
+                {
+                    throw;
+                }
+            }
+            finally
+            {
+                binding.EndExecution();
+                binding.RaiseCanExecuteChanged();
+            }
+        }
     }
 
-    /// <summary>
-    /// Determines if a command can be executed based on the current execution state and a provided parameter.
-    /// </summary>
-    /// <param name="parameter">The input used to evaluate whether the command can be executed.</param>
-    /// <returns>Returns true if the command can be executed; otherwise, false.</returns>
-    public virtual bool _CanExecute(T parameter)
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal T ParameterParser(ref object parameter)
     {
-        return !IsExecuting && canExecute(parameter);
+        T param = parameter is T target ? target : default!;
+        return param;
     }
 
+    internal abstract bool CanExecuteInternal(T target);
+
+    internal abstract TaskEx ExecuteInternalAsync(T target);
+}
+
+internal static class BindingCommandHelper
+{
     /// <summary>
-    /// Executes an operation using the provided input.
+    /// Holds a callback action for handling exceptions in global commands. It is marked as internal and not visible in
+    /// the debugger or editor.
     /// </summary>
-    /// <param name="parameter">The input value required to perform the operation.</param>
-    protected abstract void _Execute(T parameter);
+    internal static Action<Exception>? globalCommandExceptionCallback;
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool TryCommandExceptionHandler(Exception ex)
+    {
+        if (globalCommandExceptionCallback is not null)
+        {
+            globalCommandExceptionCallback.Invoke(ex);
+
+            return true;
+        }
+
+        return false;
+    }
 }

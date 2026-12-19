@@ -1,5 +1,5 @@
-using System.ComponentModel;
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
 namespace Tryit;
@@ -39,6 +39,9 @@ public class BindingCommand : BindingCommandBase<object>, IBindingCommand, IComm
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Action execute;
 
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    private readonly Func<bool>? canExecute;
+
     /// <summary>
     /// Initializes a new instance of the BindingCommand class, allowing for an action to be executed conditionally.
     /// </summary>
@@ -46,65 +49,40 @@ public class BindingCommand : BindingCommandBase<object>, IBindingCommand, IComm
     /// <param name="canExecute">Defines a function that determines whether the command can be executed.</param>
     /// <exception cref="ArgumentNullException">Thrown when the action to be executed is null.</exception>
     public BindingCommand(Action execute, Func<bool>? canExecute = null)
-        : base(canExecute is null ? null : i => canExecute.Invoke())
     {
         this.execute = execute ?? throw new ArgumentNullException(nameof(execute));
-    }
-
-    /// <summary>
-    /// Checks if the current command can be executed based on its state.
-    /// </summary>
-    /// <returns>Returns true if the command can be executed, otherwise false.</returns>
-    public bool CanExecute()
-    {
-        return base._CanExecute(default!);
-    }
-
-    /// <summary>
-    /// Executes a command while managing its execution state and handling exceptions.
-    /// </summary>
-    /// <param name="parameter">An object that can be used to pass additional data or context during the command execution.</param>
-    protected override void _Execute(object parameter)
-    {
-        try
-        {
-            base.IsExecuting = true;
-
-            RaiseCanExecuteChanged();
-
-            execute.Invoke();
-        }
-        catch (Exception ex)
-        {
-            if (globalCommandExceptionCallback is null)
-            {
-                throw;
-            }
-            globalCommandExceptionCallback.Invoke(ex);
-        }
-        finally
-        {
-            IsExecuting = false;
-            RaiseCanExecuteChanged();
-        }
+        this.canExecute = canExecute;
     }
 
     /// <summary>
     /// Executes a process by calling the internal _Execute method with a default parameter. It ensures the process runs
     /// without explicit arguments.
     /// </summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public void Execute()
     {
-        _Execute(default!);
+        execute.Invoke();
     }
 
-    /// <summary>
-    /// Holds a callback action for handling exceptions in global commands. It is marked as internal and not visible in
-    /// the debugger or editor.
-    /// </summary>
-    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    [EditorBrowsable(EditorBrowsableState.Never)]
-    internal static Action<Exception>? globalCommandExceptionCallback;
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public bool CanExecute()
+    {
+        return !IsExecuting && (canExecute?.Invoke() ?? true);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal override bool CanExecuteInternal(object target)
+    {
+        return CanExecute();
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal override TaskEx ExecuteInternalAsync(object target)
+    {
+        Execute();
+
+        return TaskEx.CompletedTask;
+    }
 
     /// <summary>
     /// Sets a callback function to handle exceptions that occur during command execution globally.
@@ -112,7 +90,7 @@ public class BindingCommand : BindingCommandBase<object>, IBindingCommand, IComm
     /// <param name="globalCommandExceptionCallback">This parameter allows the registration of a function that processes exceptions.</param>
     public static void SetGlobalCommandExceptionCallback(Action<Exception> globalCommandExceptionCallback)
     {
-        BindingCommand.globalCommandExceptionCallback = globalCommandExceptionCallback;
+        BindingCommandHelper.globalCommandExceptionCallback = globalCommandExceptionCallback;
     }
 
     /// <summary>

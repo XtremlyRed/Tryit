@@ -52,8 +52,14 @@ public ICommand DeleteCommand => new BindingCommand(
 // Implicit conversion from Action
 BindingCommand command = () => DoSomething();
 
-// Global exception handling
-BindingCommand.SetGlobalCommandExceptionCallback(ex => 
+// Command-specific exception handling (recommended)
+public ICommand SaveCommand => new BindingCommand(
+    execute: () => Save(),
+    exceptionHandler: ex => Logger.LogError(ex, "Save failed")
+);
+
+// Optional global fallback for commands without their own handler
+BindingCommand.SetGlobalCommandExceptionCallback(ex =>
 {
     Logger.LogError(ex, "Command execution failed");
 });
@@ -86,6 +92,44 @@ public IBindingCommandAsync<int> FetchCommand => new BindingCommandAsync<int>(
     async id => await FetchAsync(id)
 );
 ```
+
+#### Generated commands
+
+Annotate methods in a partial class to generate lazily initialized command properties. The Tryit.Core NuGet package includes the generator, which requires a Roslyn 4.14 or newer compiler. When using project references instead, also reference `Tryit.Generator` as an analyzer in the consuming project:
+
+```xml
+<ProjectReference Include="..\Tryit.Generator\Tryit.Generator.csproj"
+                  OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+```
+
+```csharp
+public partial class EditorViewModel
+{
+    public bool CanSave { get; set; }
+
+    [BindingCommand("SaveCommand", nameof(CanSaveDocument))]
+    private void Save() { /* save */ }
+
+    private bool CanSaveDocument() => CanSave;
+
+    [BindingCommand]
+    private async Task LoadAsync() { await LoadDocumentAsync(); }
+}
+```
+
+The default property name is the method name with a trailing `Async` removed and `Command` appended (unless already present). Methods must be instance methods in a class, returning `void`, `Task`, `ValueTask`, `Task<T>`, or `ValueTask<T>`, with at most one by-value parameter; `async void` is not supported. Async return values are discarded. An optional predicate must be declared in the same class, return `bool`, and accept the same parameters. All containing types must be partial. Call `SaveCommand.RaiseCanExecuteChanged()` when predicate inputs change; notifications are not inferred automatically. Generated commands use the same execution and exception behavior as manually created commands.
+
+#### Type conversions
+
+Use `Typed(value).ConvertTo<TTarget>()` to specify only the target type while retaining the source's static type instead of passing it through `object`:
+
+```csharp
+long count = TypeConverterExtensions.Typed(42).ConvertTo<long>();
+decimal amount = TypeConverterExtensions.Typed("12,5")
+    .ConvertTo<decimal>(CultureInfo.GetCultureInfo("fr-FR"));
+```
+
+This API only exposes strongly typed source parameters: supported primitive, nullable, and enum conversions, as well as registered `Func<TFrom, TTo>` converters, do not pass through `object`. Arbitrary `TypeConverter` conversions are intentionally not used because their API requires `object` and may box value types.
 
 ### Event Manager
 
@@ -283,21 +327,18 @@ var endOfMonth = date.EndOfMonth();
 
 ### Type Conversion
 
-Flexible type conversion with custom converter registration.
+Strongly typed conversion for primitive, nullable, and enum values, with custom converter registration.
 
 ```csharp
-// Convert using registered converters
-int number = "123".ConvertTo<int>();
-DateTime date = "2024-01-01".ConvertTo<DateTime>();
+int number = TypeConverterExtensions.Typed("123").ConvertTo<int>();
 
-// Register custom converter
 TypeConverterExtensions.ConvertRegister<string, CustomType>(
     str => CustomType.Parse(str)
 );
-
-// Use custom converter
-var custom = "value".ConvertTo<CustomType>();
+var custom = TypeConverterExtensions.Typed("value").ConvertTo<CustomType>();
 ```
+
+Conversion sources retain their static type and are not passed through `object`. Arbitrary `TypeConverter` conversions are not used because they require `object` and may box value types.
 
 ### Thrower (Argument Validation)
 

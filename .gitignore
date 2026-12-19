@@ -18,3 +18,5 @@
 /Tryit.Wpf.UITest/obj
 /CommentTool/bin/Debug/net11.0
 /CommentTool/obj
+/Tryit.Generator/bin
+/Tryit.Generator/obj

@@ -67,7 +67,16 @@ BindingCommand command = () => Console.WriteLine("Executed");
 command.Execute();
 ```
 
-### Global exception handling
+### Command-specific exception handling
+
+```csharp
+var saveCommand = new BindingCommand(
+	execute: Save,
+	exceptionHandler: ex => Console.WriteLine($"Save failed: {ex.Message}")
+);
+```
+
+A command-specific handler takes precedence. The global callback remains available as a fallback:
 
 ```csharp
 BindingCommand.SetGlobalCommandExceptionCallback(ex =>
@@ -405,24 +414,27 @@ Console.WriteLine(decay.RemainingMilliseconds);
 
 # 7. Type Conversion
 
-`TypeConverterExtensions` simplifies conversion between common types and supports custom registration.
+`TypeConverterExtensions` provides strongly typed conversions for primitive, nullable, and enum values. The source type is inferred and only the target type is specified.
 
 ## Basic conversion
 
 ```csharp
-int number = "123".ConvertTo<int>();
-DateTime date = "2025-01-01".ConvertTo<DateTime>();
+int number = TypeConverterExtensions.Typed("123").ConvertTo<int>();
+decimal amount = TypeConverterExtensions.Typed("12,5")
+	.ConvertTo<decimal>(CultureInfo.GetCultureInfo("fr-FR"));
 ```
 
 ## Register a custom converter
 
 ```csharp
 TypeConverterExtensions.ConvertRegister<string, Version>(
-	s => Version.Parse(s)
+	text => Version.Parse(text)
 );
 
-Version version = "1.2.3.4".ConvertTo<Version>();
+Version version = TypeConverterExtensions.Typed("1.2.3.4").ConvertTo<Version>();
 ```
+
+Conversions do not route values through `object`; arbitrary `TypeConverter` conversions are not used because that API requires `object` and may box value types.
 
 ---
 

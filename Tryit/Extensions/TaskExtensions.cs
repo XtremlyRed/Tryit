@@ -99,14 +99,7 @@ public static class TaskExtensions
     /// <param name="token">A cancellation token that can be used to cancel the delay operation.</param>
     /// <returns>A task that represents the asynchronous operation. The result is <see langword="true"/> if the delay completed
     /// successfully; otherwise, <see langword="false"/> if the operation was canceled or an error occurred.</returns>
-    public static async
-#if NETSTANDARD2_0 || NETCOREAPP3_1
-    Task<bool>
-#else
-    ValueTask<bool>
-#endif
-
-    SafeDelayAsync(TimeSpan timeSpan, CancellationToken token = default!)
+    public static async TaskExBoolean SafeDelayAsync(TimeSpan timeSpan, CancellationToken token = default!)
     {
         try
         {

@@ -256,6 +256,49 @@ public class ActivityTests
         Assert.AreSame(expected, exception);
     }
 
+    [TestMethod]
+    public async Task ParallelActivity_RunAsync_WaitsForAllChildrenBeforePropagatingExceptions()
+    {
+        var parallel = new ParallelActivity("parallel");
+        var expected = new InvalidOperationException("boom");
+        var failureStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var siblingStarted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var releaseSibling = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var siblingCompleted = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        bool firstChildFails = false;
+
+        var first = new FuncTaskActivity("first", _ => ExecuteChildAsync(isFirst: true));
+        var second = new FuncTaskActivity("second", _ => ExecuteChildAsync(isFirst: false));
+        parallel.Add(new Activity[] { first, second });
+
+        firstChildFails = ReferenceEquals(GetChildActivities(parallel).First(), first);
+        Task runTask = parallel.RunAsync(new Context()).AsTask();
+
+        await failureStarted.Task;
+        await siblingStarted.Task;
+
+        Assert.IsFalse(runTask.IsCompleted, "The parallel run should wait while a sibling activity is still running.");
+
+        releaseSibling.TrySetResult(true);
+        var exception = await Assert.ThrowsExceptionAsync<InvalidOperationException>(async () => await runTask);
+
+        Assert.AreSame(expected, exception);
+        Assert.IsTrue(siblingCompleted.Task.IsCompletedSuccessfully);
+
+        async Task ExecuteChildAsync(bool isFirst)
+        {
+            if (isFirst == firstChildFails)
+            {
+                failureStarted.TrySetResult(true);
+                throw expected;
+            }
+
+            siblingStarted.TrySetResult(true);
+            await releaseSibling.Task;
+            siblingCompleted.TrySetResult(true);
+        }
+    }
+
     private static IReadOnlyCollection<Activity> GetChildActivities(CompositeActivity composite)
     {
         var field = typeof(CompositeActivity).GetField("activities", BindingFlags.Instance | BindingFlags.NonPublic);

@@ -1,7 +1,5 @@
-using System;
-using System.ComponentModel;
 using System.Diagnostics;
-using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
 namespace Tryit;
@@ -44,6 +42,9 @@ public class BindingCommand<TParameter> : BindingCommandBase<TParameter>, IComma
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Action<TParameter> execute;
 
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    private readonly Func<TParameter, bool>? canExecute;
+
     /// <summary>
     /// Initializes a new instance of the BindingCommand class, allowing execution of a specified action with an optional
     /// condition.
@@ -52,56 +53,34 @@ public class BindingCommand<TParameter> : BindingCommandBase<TParameter>, IComma
     /// <param name="canExecute">Defines a condition that determines whether the command can be executed.</param>
     /// <exception cref="ArgumentNullException">Thrown when the action to be executed is null.</exception>
     public BindingCommand(Action<TParameter> execute, Func<TParameter, bool>? canExecute = null)
-        : base(canExecute)
     {
         this.execute = execute ?? throw new ArgumentNullException(nameof(execute));
+        this.canExecute = canExecute;
     }
 
-    /// <summary>
-    /// Executes a command with the provided parameter while handling exceptions. It manages the execution state and
-    /// updates command availability.
-    /// </summary>
-    /// <param name="parameter">The input used to perform the command's action.</param>
-    protected override void _Execute(TParameter parameter)
-    {
-        try
-        {
-            IsExecuting = true;
-            RaiseCanExecuteChanged();
-            execute.Invoke(parameter);
-        }
-        catch (Exception ex)
-        {
-            if (BindingCommand.globalCommandExceptionCallback is null)
-            {
-                throw;
-            }
-            BindingCommand.globalCommandExceptionCallback.Invoke(ex);
-        }
-        finally
-        {
-            IsExecuting = false;
-            RaiseCanExecuteChanged();
-        }
-    }
-
-    /// <summary>
-    /// Executes a process using the provided parameter.
-    /// </summary>
-    /// <param name="parameter">The input used to carry out the execution of the process.</param>
-    public void Execute(TParameter parameter)
-    {
-        _Execute(parameter);
-    }
-
-    /// <summary>
-    /// Determines if a command can be executed based on the provided input.
-    /// </summary>
-    /// <param name="parameter">The input used to evaluate the command's executability.</param>
-    /// <returns>A boolean indicating whether the command can be executed.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool CanExecute(TParameter parameter)
     {
-        return base._CanExecute(parameter);
+        return !IsExecuting && CanExecuteInternal(parameter);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public void Execute(TParameter parameter)
+    {
+        execute(parameter);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal override bool CanExecuteInternal(TParameter target)
+    {
+        return canExecute?.Invoke(target) ?? true;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal override TaskEx ExecuteInternalAsync(TParameter target)
+    {
+        Execute(target);
+        return TaskEx.CompletedTask;
     }
 
     /// <summary>

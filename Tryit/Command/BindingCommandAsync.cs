@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
 namespace Tryit;
@@ -39,64 +40,44 @@ public class BindingCommandAsync : BindingCommandBase<object>, IBindingCommandAs
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
     private readonly Func<TaskEx> execute;
 
+    [DebuggerBrowsable(DebuggerBrowsableState.Never)]
+    private readonly Func<bool>? canExecute;
+
     /// <summary>
     /// Initializes a command that can be executed asynchronously. It optionally checks if the command can be executed
     /// before running it.
     /// </summary>
     /// <param name="execute">Defines the asynchronous operation to be performed when the command is executed.</param>
     /// <param name="canExecute">Specifies a condition that determines whether the command can be executed.</param>
-    /// <exception cref="Exception">Thrown when the asynchronous operation to be executed is null.</exception>
+    /// <exception cref="ArgumentNullException">Thrown when the asynchronous operation to be executed is null.</exception>
     public BindingCommandAsync(Func<TaskEx> execute, Func<bool>? canExecute = null)
-        : base(canExecute is null ? null! : indexer => canExecute())
     {
-        this.execute = execute ?? throw new Exception(nameof(execute));
+        this.execute = execute ?? throw new ArgumentNullException(nameof(execute));
+        this.canExecute = canExecute;
     }
 
-    /// <summary>
-    /// Executes an asynchronous operation when called. It overrides a base method to provide specific functionality.
-    /// </summary>
-    /// <param name="parameter">An object that can be used to pass additional information to the execution context.</param>
-    protected override async void _Execute(object parameter)
-    {
-        await ExecuteAsync();
-    }
-
-    /// <summary>
-    /// Checks if the current command can be executed based on its state.
-    /// </summary>
-    /// <returns>Returns true if the command can be executed, otherwise false.</returns>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public bool CanExecute()
     {
-        return base._CanExecute(default!);
+        return !IsExecuting && (canExecute?.Invoke() ?? true);
     }
 
-    /// <summary>
-    /// Executes an asynchronous operation while managing execution state and handling exceptions. It updates the
-    /// execution status before and after the operation.
-    /// </summary>
-    /// <returns>Returns a Task representing the asynchronous operation.</returns>
-    public async TaskEx ExecuteAsync()
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public TaskEx ExecuteAsync()
     {
-        try
-        {
-            IsExecuting = true;
-            RaiseCanExecuteChanged();
+        return execute();
+    }
 
-            await execute();
-        }
-        catch (Exception ex)
-        {
-            if (BindingCommand.globalCommandExceptionCallback is null)
-            {
-                throw;
-            }
-            BindingCommand.globalCommandExceptionCallback.Invoke(ex);
-        }
-        finally
-        {
-            IsExecuting = false;
-            RaiseCanExecuteChanged();
-        }
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal override bool CanExecuteInternal(object target)
+    {
+        return CanExecute();
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal override TaskEx ExecuteInternalAsync(object target)
+    {
+        return ExecuteAsync();
     }
 
     /// <summary>
