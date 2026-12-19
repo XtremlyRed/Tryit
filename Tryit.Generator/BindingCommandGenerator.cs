@@ -121,8 +121,11 @@ public sealed class BindingCommandGenerator : IIncrementalGenerator
         }
         var async = !method.ReturnsVoid;
         var generic = method.Parameters.Length == 1;
-        var commandType = "global::Tryit.BindingCommand" + (async ? "Async" : "") +
-            (generic ? "<" + method.Parameters[0].Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ">" : "");
+        var parameterType = generic
+            ? "<" + method.Parameters[0].Type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat) + ">"
+            : "";
+        var commandInterface = "global::Tryit.IBindingCommand" + (async ? "Async" : "") + parameterType;
+        var commandImplementation = "global::Tryit.BindingCommand" + (async ? "Async" : "") + parameterType;
         var field = "__bindingCommand_" + property;
         var execute = "this." + Escape(method.Name);
         if (async) execute = generic ? "async __parameter => { await " + execute + "(__parameter); }" : "async () => { await " + execute + "(); }";
@@ -131,10 +134,10 @@ public sealed class BindingCommandGenerator : IIncrementalGenerator
         result.Append(generatedCode)
             .Append("[global::System.Diagnostics.DebuggerBrowsableAttribute(global::System.Diagnostics.DebuggerBrowsableState.Never)]\n")
             .Append("[global::System.ComponentModel.EditorBrowsableAttribute(global::System.ComponentModel.EditorBrowsableState.Never)]\n")
-            .Append("private ").Append(commandType).Append("? ").Append(Escape(field)).Append(";\n")
+            .Append("private ").Append(commandInterface).Append("? ").Append(Escape(field)).Append(";\n")
             .Append(generatedCode)
-            .Append("public ").Append(commandType).Append(' ').Append(Escape(property)).Append(" => ")
-            .Append(Escape(field)).Append(" ??= new ").Append(commandType).Append('(').Append(execute);
+            .Append("public ").Append(commandInterface).Append(' ').Append(Escape(property)).Append(" => ")
+            .Append(Escape(field)).Append(" ??= new ").Append(commandImplementation).Append('(').Append(execute);
         if (predicate is not null) result.Append(", this.").Append(Escape(predicate));
         result.Append(");\n");
         foreach (var _ in types) result.Append("}\n");

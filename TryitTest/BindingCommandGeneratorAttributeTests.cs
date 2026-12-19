@@ -40,6 +40,27 @@ public class BindingCommandGeneratorAttributeTests
         Assert.IsTrue(model.Ran);
     }
 
+    [TestMethod]
+    public void GeneratedCommandMembers_UseCommandInterfaces()
+    {
+        AssertGeneratedCommandType(typeof(GeneratedCommands), "SaveCommand", typeof(IBindingCommand));
+        AssertGeneratedCommandType(typeof(GeneratedCommands), "SelectCommand", typeof(IBindingCommand<int>));
+        AssertGeneratedCommandType(typeof(GeneratedCommands), "LoadCommand", typeof(IBindingCommandAsync));
+        AssertGeneratedCommandType(typeof(GeneratedCommands), "FetchCommand", typeof(IBindingCommandAsync<int>));
+        AssertGeneratedCommandType(typeof(AttributeTestModel), "RunCommand", typeof(IBindingCommand));
+    }
+
+    private static void AssertGeneratedCommandType(Type modelType, string commandName, Type expectedType)
+    {
+        var field = modelType.GetField("__bindingCommand_" + commandName, BindingFlags.Instance | BindingFlags.NonPublic);
+        var property = modelType.GetProperty(commandName, BindingFlags.Instance | BindingFlags.Public);
+
+        Assert.IsNotNull(field);
+        Assert.IsNotNull(property);
+        Assert.AreEqual(expectedType, field.FieldType);
+        Assert.AreEqual(expectedType, property.PropertyType);
+    }
+
     [DataTestMethod]
     [DataRow(typeof(GeneratedCommands), "SaveCommand")]
     [DataRow(typeof(GeneratedCommands), "SelectCommand")]
