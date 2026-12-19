@@ -1,6 +1,3 @@
-using System;
-using System.Threading.Tasks;
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Tryit;
 
 namespace TryitTest;
@@ -12,28 +9,28 @@ public class TypeConverterExtensionsTests
     [TestMethod]
     public void ConvertTo_WhenSourceTypeMatchesTargetType_ReturnsOriginalValue()
     {
-        var source = 42;
-        Assert.AreEqual(source, TypeConverterExtensions.Typed(source).ConvertTo<int>());
+        int source = 42;
+        Assert.AreEqual(source, TypeConverterExtensions.Typed(source).To<int>());
     }
 
     [TestMethod]
     public void ConvertTo_StringToInt_ConvertsSuccessfully()
     {
-        Assert.AreEqual(123, TypeConverterExtensions.Typed("123").ConvertTo<int>());
+        Assert.AreEqual(123, TypeConverterExtensions.Typed("123").To<int>());
     }
 
     [TestMethod]
     public void ConvertTo_InvalidConversion_ThrowsInvalidCastException()
     {
-        Assert.ThrowsException<InvalidCastException>(() => TypeConverterExtensions.Typed("not a number").ConvertTo<int>());
+        Assert.ThrowsException<InvalidCastException>(() => TypeConverterExtensions.Typed("not a number").To<int>());
     }
 
     [TestMethod]
     public void ConvertTo_WithCustomConverter_UsesRegisteredConverter()
     {
-        var source = new SourceType { Value = 42 };
+        SourceType source = new() { Value = 42 };
         TypeConverterExtensions.ConvertRegister<SourceType, TargetType>(s => new TargetType { Value = s.Value });
-        var result = TypeConverterExtensions.Typed(source).ConvertTo<TargetType>();
+        var result = TypeConverterExtensions.Typed(source).To<TargetType>();
         Assert.AreEqual(source.Value, result.Value);
     }
 
@@ -42,15 +39,15 @@ public class TypeConverterExtensionsTests
     {
         string? referenceSource = null;
         int? nullableSource = null;
-        Assert.IsNull(TypeConverterExtensions.Typed(referenceSource).ConvertTo<string?>());
-        Assert.IsNull(TypeConverterExtensions.Typed(nullableSource).ConvertTo<int?>());
+        Assert.IsNull(referenceSource.Typed().To<string?>());
+        Assert.IsNull(nullableSource.Typed().To<int?>());
     }
 
     [TestMethod]
     public void ConvertTo_NullValue_ThrowsForNonNullableValueType()
     {
         string? source = null;
-        Assert.ThrowsException<InvalidCastException>(() => TypeConverterExtensions.Typed(source).ConvertTo<int>());
+        Assert.ThrowsException<InvalidCastException>(() => TypeConverterExtensions.Typed(source).To<int>());
     }
 
     [TestMethod]
@@ -64,33 +61,33 @@ public class TypeConverterExtensionsTests
     [TestMethod]
     public void ConvertTo_StronglyTypedSource_ConvertsWithoutObjectSourcePath()
     {
-        Assert.AreEqual(12L, TypeConverterExtensions.Typed(12).ConvertTo<long>());
-        Assert.AreEqual(12, TypeConverterExtensions.Typed(12L).ConvertTo<int>());
-        Assert.AreEqual(12.5m, TypeConverterExtensions.Typed("12.5").ConvertTo<decimal>(System.Globalization.CultureInfo.InvariantCulture));
-        Assert.AreEqual("12.5", TypeConverterExtensions.Typed(12.5m).ConvertTo<string>(System.Globalization.CultureInfo.InvariantCulture));
-        Assert.AreEqual(true, TypeConverterExtensions.Typed("true").ConvertTo<bool>());
-        Assert.AreEqual('x', TypeConverterExtensions.Typed("x").ConvertTo<char>());
-        Assert.AreEqual("True", TypeConverterExtensions.Typed(true).ConvertTo<string>());
-        Assert.AreEqual("x", TypeConverterExtensions.Typed('x').ConvertTo<string>());
-        Assert.AreEqual(TestEnum.Second, TypeConverterExtensions.Typed("second").ConvertTo<TestEnum>());
-        Assert.AreEqual("Second", TypeConverterExtensions.Typed(TestEnum.Second).ConvertTo<string>());
-        Assert.AreEqual((int?)2, TypeConverterExtensions.Typed<TestEnum?>(TestEnum.Second).ConvertTo<int?>());
-        Assert.AreEqual(5L, TypeConverterExtensions.Typed<int?>(5).ConvertTo<long?>());
-        Assert.AreEqual(42, TypeConverterExtensions.Typed(42).ConvertTo<int>());
+        Assert.AreEqual(12L, TypeConverterExtensions.Typed(12).To<long>());
+        Assert.AreEqual(12, TypeConverterExtensions.Typed(12L).To<int>());
+        Assert.AreEqual(12.5m, TypeConverterExtensions.Typed("12.5").To<decimal>(System.Globalization.CultureInfo.InvariantCulture));
+        Assert.AreEqual("12.5", TypeConverterExtensions.Typed(12.5m).To<string>(System.Globalization.CultureInfo.InvariantCulture));
+        Assert.AreEqual(true, TypeConverterExtensions.Typed("true").To<bool>());
+        Assert.AreEqual('x', TypeConverterExtensions.Typed("x").To<char>());
+        Assert.AreEqual("True", TypeConverterExtensions.Typed(true).To<string>());
+        Assert.AreEqual("x", TypeConverterExtensions.Typed('x').To<string>());
+        Assert.AreEqual(TestEnum.Second, TypeConverterExtensions.Typed("second").To<TestEnum>());
+        Assert.AreEqual("Second", TypeConverterExtensions.Typed(TestEnum.Second).To<string>());
+        Assert.AreEqual(2, TypeConverterExtensions.Typed<TestEnum?>(TestEnum.Second).To<int?>());
+        Assert.AreEqual(5L, TypeConverterExtensions.Typed<int?>(5).To<long?>());
+        Assert.AreEqual(42, TypeConverterExtensions.Typed(42).To<int>());
     }
 
     [TestMethod]
     public void ConvertRegister_CustomConverterIsUsed()
     {
         TypeConverterExtensions.ConvertRegister<int, Uri>(value => new Uri($"https://example.com/{value}"));
-        Assert.AreEqual(new Uri("https://example.com/8"), TypeConverterExtensions.Typed(8).ConvertTo<Uri>());
+        Assert.AreEqual(new Uri("https://example.com/8"), TypeConverterExtensions.Typed(8).To<Uri>());
     }
 
     [TestMethod]
     public void ConvertRegister_NullableSourceAndTarget_UsesUnderlyingTypes()
     {
         TypeConverterExtensions.ConvertRegister<int?, long?>(value => value + 10);
-        Assert.AreEqual(15L, TypeConverterExtensions.Typed<int?>(5).ConvertTo<long?>());
+        Assert.AreEqual(15L, TypeConverterExtensions.Typed<int?>(5).To<long?>());
     }
 
     [TestMethod]
@@ -104,11 +101,11 @@ public class TypeConverterExtensionsTests
     {
         // Arrange
         TypeConverterExtensions.ConvertRegister<int, string>(i => i.ToString());
-        TypeConverterExtensions.ConvertRegister<string, double>(s => double.Parse(s));
+        TypeConverterExtensions.ConvertRegister<string, double>(double.Parse);
 
         // Act
-        string stringResult = TypeConverterExtensions.Typed(42).ConvertTo<string>();
-        double doubleResult = TypeConverterExtensions.Typed(stringResult).ConvertTo<double>();
+        string stringResult = TypeConverterExtensions.Typed(42).To<string>();
+        double doubleResult = TypeConverterExtensions.Typed(stringResult).To<double>();
 
         // Assert
         Assert.AreEqual("42", stringResult, "First conversion should work");
@@ -121,18 +118,18 @@ public class TypeConverterExtensionsTests
         // Arrange
         TypeConverterExtensions.ConvertRegister<int, string>(i => i.ToString());
         const int threadCount = 10;
-        var tasks = new Task[threadCount];
-        var results = new bool[threadCount];
+        Task[] tasks = new Task[threadCount];
+        bool[] results = new bool[threadCount];
 
         // Act
         for (int i = 0; i < threadCount; i++)
         {
-            var index = i;
+            int index = i;
             tasks[i] = Task.Run(() =>
             {
                 try
                 {
-                    string result = TypeConverterExtensions.Typed(index).ConvertTo<string>();
+                    string result = TypeConverterExtensions.Typed(index).To<string>();
                     results[index] = result == index.ToString();
                 }
                 catch
@@ -147,8 +144,16 @@ public class TypeConverterExtensionsTests
         CollectionAssert.DoesNotContain(results, false, "All conversions should succeed in concurrent scenario");
     }
 
-    private enum TestEnum { First = 1, Second = 2 }
-    private enum OtherEnum { Second = 2 }
+    private enum TestEnum
+    {
+        First = 1,
+        Second = 2,
+    }
+
+    private enum OtherEnum
+    {
+        Second = 2,
+    }
 
     private class SourceType
     {
