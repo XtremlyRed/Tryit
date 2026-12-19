@@ -1,135 +1,90 @@
-# Tryit.CSharp
+# Tryit.Core
 
-A comprehensive C# utility library providing common helpers, extensions, and WPF components for .NET applications.
+Tryit.Core is a general-purpose C# utility library containing command abstractions and a source generator, event aggregation, contexts, workflow activities, configuration, logging, pooling, synchronization helpers, and common extensions. This repository currently contains the core library and its command generator; it does not contain a WPF project.
 
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-
-## Features
-
-Tryit.CSharp is organized into two main packages:
-
-- **Tryit.Core** - Core utilities, extensions, and helpers for any .NET application
-- **Tryit.Wpf** - WPF-specific components including animations, dialogs, popups, and converters
-
-## Supported Frameworks
-
-| Framework      | Version          |
-|----------------|------------------| 
-| .NET Core      | 3.1              |
-| .NET           | 8.0, 10.0      |
-| .NET Standard  | 2.0              |
 
 ## Installation
 
 ```bash
-# Install core library
 dotnet add package Tryit.Core
-
-# Install WPF library (for WPF projects)
-dotnet add package Tryit.Wpf
 ```
+
+The package targets .NET 6, .NET 8, .NET 10, and .NET Standard 2.0. The command source generator is packaged with Tryit.Core as a C# analyzer. For generated commands, use a C# compiler with Roslyn 4.14 or newer. The public API is primarily in the `Tryit` namespace.
+
+```csharp
+using Tryit;
+```
+
+## Features
+
+This README documents features implemented by the current `Tryit` project. WPF-only controls, dialogs, popups, animations, and converters are not included.
 
 ---
 
-## Tryit (Core)
+## Commands and MVVM
 
-### Commands
+### Synchronous commands
 
-Powerful command implementations for MVVM pattern with synchronous and asynchronous support.
-
-#### BindingCommand
+`BindingCommand` and `BindingCommand<TParameter>` implement `ICommand` and provide typed `CanExecute` and `Execute` methods. An optional predicate controls availability. Direct calls to `Execute` invoke the delegate directly; the `ICommand.Execute` adapter also tracks `IsExecuting`, raises `CanExecuteChanged`, and routes failures to the global exception callback.
 
 ```csharp
-// Simple command
-public ICommand SaveCommand => new BindingCommand(() => Save());
+IBindingCommand save = new BindingCommand(
+    execute: Save,
+    canExecute: () => CanSave);
 
-// Command with CanExecute
-public ICommand DeleteCommand => new BindingCommand(
-    () => Delete(),
-    () => SelectedItem != null
-);
+IBindingCommand<int> select = new BindingCommand<int>(
+    execute: SelectItem,
+    canExecute: id => id > 0);
 
-// Implicit conversion from Action
-BindingCommand command = () => DoSomething();
-
-// Command-specific exception handling (recommended)
-public ICommand SaveCommand => new BindingCommand(
-    execute: () => Save(),
-    exceptionHandler: ex => Logger.LogError(ex, "Save failed")
-);
-
-// Optional global fallback for commands without their own handler
-BindingCommand.SetGlobalCommandExceptionCallback(ex =>
-{
-    Logger.LogError(ex, "Command execution failed");
-});
+save.Execute();
+select.Execute(42);
 ```
 
-#### BindingCommandAsync
+### Asynchronous commands
+
+`BindingCommandAsync` and `BindingCommandAsync<TParameter>` accept delegates returning the project task type (`ValueTask` on modern target frameworks and `Task` on .NET Standard 2.0). Use `ExecuteAsync` when the caller must await completion. The explicit `ICommand.Execute` adapter is `async void` by design, as required by `ICommand`.
 
 ```csharp
-// Async command
-public IBindingCommandAsync LoadCommand => new BindingCommandAsync(
-    async () => await LoadDataAsync(),
-    () => !IsLoading
-);
+IBindingCommandAsync load = new BindingCommandAsync(
+    execute: LoadAsync,
+    canExecute: () => !IsLoading);
 
-// Check if command is executing
-if (LoadCommand.IsExecuting)
-{
-    // Show loading indicator
-}
+IBindingCommandAsync<int> fetch = new BindingCommandAsync<int>(FetchAsync);
+
+await load.ExecuteAsync();
+await fetch.ExecuteAsync(42);
 ```
 
-#### Generic Commands with Parameters
+`IsExecuting` is the state exposed by the `ICommand` adapter; the direct typed execution methods call the supplied delegate without entering that adapter lifecycle. Use the same entry point consistently when observing command state. Configure a fallback exception handler with `BindingCommand.SetGlobalCommandExceptionCallback(...)` for exceptions passing through the `ICommand` adapter. Direct execution methods propagate exceptions to their caller.
 
-```csharp
-// Command with parameter
-public ICommand SelectCommand => new BindingCommand<Item>(item => Select(item));
+### Source-generated commands
 
-// Async command with parameter
-public IBindingCommandAsync<int> FetchCommand => new BindingCommandAsync<int>(
-    async id => await FetchAsync(id)
-);
-```
-
-#### Generated commands
-
-Annotate methods in a partial class to generate lazily initialized command properties. The Tryit.Core NuGet package includes the generator, which requires a Roslyn 4.14 or newer compiler. When using project references instead, also reference `Tryit.Generator` as an analyzer in the consuming project:
-
-```xml
-<ProjectReference Include="..\Tryit.Generator\Tryit.Generator.csproj"
-                  OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
-```
+Add `[BindingCommand]` to an instance method in a partial class. The generator creates a lazily cached command property and private backing field. Generated members are typed as `IBindingCommand`, `IBindingCommand<T>`, `IBindingCommandAsync`, or `IBindingCommandAsync<T>`; concrete implementations are constructed internally.
 
 ```csharp
 public partial class EditorViewModel
 {
     public bool CanSave { get; set; }
+    public int SaveCount { get; private set; }
 
-    [BindingCommand("SaveCommand", nameof(CanSaveDocument))]
-    private void Save() { /* save */ }
+    [BindingCommand(nameof(SaveCommand), nameof(CanSaveDocument))]
+    private void Save() => SaveCount++;
 
     private bool CanSaveDocument() => CanSave;
 
     [BindingCommand]
-    private async Task LoadAsync() { await LoadDocumentAsync(); }
+    private async Task LoadAsync()
+    {
+        await LoadDocumentAsync();
+    }
 }
 ```
 
-The default property name is the method name with a trailing `Async` removed and `Command` appended (unless already present). Methods must be instance methods in a class, returning `void`, `Task`, `ValueTask`, `Task<T>`, or `ValueTask<T>`, with at most one by-value parameter; `async void` is not supported. Async return values are discarded. An optional predicate must be declared in the same class, return `bool`, and accept the same parameters. All containing types must be partial. Call `SaveCommand.RaiseCanExecuteChanged()` when predicate inputs change; notifications are not inferred automatically. Generated commands use the same execution and exception behavior as manually created commands.
+The explicit attribute constructor accepts a command property name and an optional predicate method name. With `[BindingCommand]`, the generator derives the property name from the method name by removing a trailing `Async` and appending `Command` unless the name already ends with `Command`. Supported methods are non-static, non-generic instance methods returning `void`, `Task`, `ValueTask`, `Task<T>`, or `ValueTask<T>`, with zero or one by-value, non-ref-like parameter. `async void`, static/generic methods, and non-partial containing types are rejected with a generator diagnostic. A predicate must be an instance method in the same type, return `bool`, and accept the same parameter list. Async result values are discarded. Predicate changes do not automatically raise command notifications; call `RaiseCanExecuteChanged()` on the generated command when needed.
+ 
 
-#### Type conversions
-
-Use `Typed(value).ConvertTo<TTarget>()` to specify only the target type while retaining the source's static type instead of passing it through `object`:
-
-```csharp
-long count = TypeConverterExtensions.Typed(42).ConvertTo<long>();
-decimal amount = TypeConverterExtensions.Typed("12,5")
-    .ConvertTo<decimal>(CultureInfo.GetCultureInfo("fr-FR"));
-```
-
-This API only exposes strongly typed source parameters: supported primitive, nullable, and enum conversions, as well as registered `Func<TFrom, TTo>` converters, do not pass through `object`. Arbitrary `TypeConverter` conversions are intentionally not used because their API requires `object` and may box value types.
+## Core utilities
 
 ### Event Manager
 
@@ -321,8 +276,8 @@ bool isEmpty = text.IsNullOrEmpty();
 
 ```csharp
 // DateTime utility methods
-var startOfDay = date.StartOfDay();
-var endOfMonth = date.EndOfMonth();
+var startOfDay = date.GetDayBegin();
+var endOfMonth = date.GetMonthEnd();
 ```
 
 ### Type Conversion
@@ -355,363 +310,98 @@ public void Process(string input, object data)
 
 ---
 
-## Tryit.Wpf
+## Workflow and infrastructure
 
-### Animations
+### Workflow activities
 
-Fluent API for creating WPF property animations.
-
-```csharp
-// Create animation
-var handler = element.BeginAnimation(UIElement.OpacityProperty)
-    .From(0.0)
-    .To(1.0)
-    .Duration(TimeSpan.FromMilliseconds(300))
-    .EasingFunction(new CubicEase())
-    .Delay(TimeSpan.FromMilliseconds(100))
-    .AutoReverse(true)
-    .RepeatBehavior(RepeatBehavior.Forever)
-    .Completed(() => Console.WriteLine("Animation completed"))
-    .Build();
-
-// Start animation
-handler.Begin();
-
-// Supported property types:
-// - Numeric: byte, short, int, long, float, double, decimal
-// - Geometry: Point, Point3D, Vector, Vector3D, Rect, Size
-// - Other: Color, Quaternion, Rotation3D
-```
-
-### Dialog Service
-
-Show modal and non-modal dialogs.
+Activities model named steps that share an `IContext`. `CompositeActivity` runs child activities in sequence; `ParallelActivity` starts its children concurrently and waits for all of them to finish. Delegate helpers let you add synchronous or asynchronous work without defining a new activity class.
 
 ```csharp
-IDialogService dialogService = new DialogService();
-
-// Show non-modal dialog
-dialogService.Show(new MyDialogView(), new DialogParameter
+var workflow = new CompositeActivity("Import");
+workflow.Add("Read", context => context.SetValue("items", ReadItems()));
+workflow.Add("Transform", async context =>
 {
-    Title = "Settings",
-    Width = 400,
-    Height = 300
+    var items = context.GetValue<List<Item>>("items");
+    await TransformAsync(items);
 });
 
-// Show modal dialog
-bool? result = dialogService.ShowDialog(new ConfirmView(), new DialogParameter
-{
-    Title = "Confirm Action"
-});
+await workflow.RunAsync(new Context());
 ```
 
-### Popup Service
+Parallel child activities share the same context. Protect any shared mutable state accessed by concurrent activities.
 
-Display popups for messages, confirmations, and custom content.
+### Configuration
+
+`ConfigurationFactory` creates JSON-backed `IConfiguration` instances. Use dot-separated keys to read or write typed values; pass `autoMonitor: true` when file-change monitoring is required.
 
 ```csharp
-IPopupService popupService = new PopupService();
+IConfiguration configuration = ConfigurationFactory.GetConfiguration(
+    "appsettings.json", autoMonitor: true);
 
-// Show message
-await popupService.ShowAsync("Operation completed successfully", "Success");
+string endpoint = configuration.Read("Service.Endpoint", "https://localhost");
+configuration.Write("Service.TimeoutSeconds", 30);
+configuration.Reload();
+```
 
-// Show confirmation
-ButtonResult result = await popupService.ConfirmAsync(
-    "Are you sure you want to delete this item?",
-    "Confirm Delete"
-);
+### Logging
 
-if (result == ButtonResult.OK)
+Create an `ILogger` through `LoggerFactory` and use the severity-specific methods. Messages use .NET composite formatting.
+
+```csharp
+ILogger logger = LoggerFactory.GetLogger(this, "ImportService");
+logger.Info("Imported {0} records", importedCount);
+logger.Error("Import failed: {0}", exception.Message);
+```
+
+Supported levels are `Trace`, `Debug`, `Info`, `Warn`, `Error`, and `Fatal`. Log output may be queued and written asynchronously.
+
+### Object and array pools
+
+`SimpleObjectPool<T>` reuses objects created by a factory, with an optional reset callback and maximum pool size. `SimpleArrayPool<T>` rents arrays sized for a requested length and accepts arrays back for reuse.
+
+```csharp
+var pool = SimpleObjectPool.Create<StringBuilder>(
+    factory: static () => new StringBuilder(),
+    resetCallback: static builder => builder.Clear());
+
+StringBuilder builder = pool.Rent();
+try
 {
-    // Delete item
+    builder.Append("reused");
+}
+finally
+{
+    pool.Return(builder);
 }
 
-// Show custom popup
-var customResult = await popupService.PopupAsync<CustomResult>(
-    new CustomPopupView(),
-    new PopupParameter { /* options */ }
-);
-
-// Show in specific host
-await popupService.ShowAsyncIn("DialogHost", "Message", "Title");
-```
-
-### Notification Service
-
-Display toast-style notifications.
-
-```csharp
-INotificationService notificationService = new NotificationService();
-
-// Show notification
-await notificationService.NotifyAsync(
-    "File saved successfully",
-    TimeSpan.FromSeconds(3)
-);
-
-// Show in specific host
-await notificationService.NotifyAsyncIn(
-    "NotificationHost",
-    "New message received",
-    TimeSpan.FromSeconds(5)
-);
-```
-
-### Converters
-
-Pre-built value converters for common scenarios.
-
-```csharp
-// Boolean converters
-Converters.BooleanReverse                    // true -> false, false -> true
-Converters.BooleanToVisibility               // true -> Visible, false -> Collapsed
-Converters.BooleanToVisibilityReverse        // true -> Collapsed, false -> Visible
-
-// Null check converters
-Converters.IsNull                            // null -> true
-Converters.IsNotNull                         // not null -> true
-Converters.IsNullOrEmpty                     // null/empty -> true
-Converters.IsNotNullOrEmpty                  // not null/empty -> true
-Converters.IsNullOrWhiteSpace                // null/whitespace -> true
-Converters.IsNotNullOrWhiteSpace             // not null/whitespace -> true
-
-// Visibility converters
-Converters.IsNullToVisibility
-Converters.IsNotNullToVisibility
-Converters.IsNullOrEmptyToVisibility
-Converters.IsNotNullOrEmptyToVisibility
-
-// Comparison converters (to Visibility)
-Converters.EqualToVisibility
-Converters.NotEqualToVisibility
-Converters.GreaterThanToVisibility
-Converters.GreaterThanOrEqualToVisibility
-Converters.LessThanToVisibility
-Converters.LessThanOrEqualToVisibility
-
-// Enum converters
-Converters.GetEnumDescription               // Get [Description] attribute
-Converters.GetEnumDisplayName               // Get [Display] attribute
-
-// Color converters
-Converters.StringToColor                    // "#FF0000" -> Color
-Converters.StringToBrush                    // "#FF0000" -> Brush
-```
-
-**Usage in XAML:**
-
-```xml
-<Window xmlns:hi="clr-namespace:Tryit;assembly=Tryit.Wpf">
-    <Button Visibility="{Binding HasItems, 
-        Converter={x:Static hi:Converters.BooleanToVisibility}}" />
-    
-    <TextBlock Visibility="{Binding Name, 
-        Converter={x:Static hi:Converters.IsNotNullOrEmptyToVisibility}}" />
-</Window>
-```
-
-### UI Dispatcher
-
-Create background UI threads with their own Dispatcher.
-
-```csharp
-// Create async
-Dispatcher backgroundDispatcher = await UIDispatcher.RunNewAsync("RenderThread");
-
-// Create sync
-Dispatcher dispatcher = UIDispatcher.RunNew("BackgroundUI");
-
-// Execute on background dispatcher
-backgroundDispatcher.InvokeAsync(() =>
+SimpleArrayPool<byte> arrays = SimpleArrayPool<byte>.Shared;
+byte[] buffer = arrays.Rent(1500);
+try
 {
-    // This runs on the background UI thread
-    var visual = CreateVisual();
-});
-```
-
-### Controls
-
-#### TransitioningControl
-
-A content control that animates content changes.
-
-```csharp
-<hi:TransitioningControl Content="{Binding CurrentView}">
-    <!-- Content transitions automatically when changed -->
-</hi:TransitioningControl>
-```
-
-#### EnumComboBox
-
-A ComboBox that automatically populates with enum values.
-
-```csharp
-<hi:EnumComboBox EnumType="{x:Type local:MyEnum}" 
-                  SelectedValue="{Binding SelectedOption}" />
-```
-
-### Performance Utilities
-
-## Overview
-
-- `Performance` ！ attached helper; use `Performance.GetStages(element)` to get or create a `PerformanceStages` collection for an element.
-- `PerformanceStages` ！ a `FreezableCollection<PerformanceStage>` that wires into element lifecycle (ensures `TransformGroup` on `Loaded`).
-- `PerformanceStage` ！ a stage containing one or more `Performer` objects, a `StageEvent`, and a `Play` toggle; constructs a `Storyboard` on initialize.
-- `Performer` ！ abstract base exposing timing dependency properties (`Duration`, `Delay`, `SpeedRatio`, `DecelerationRatio`) and animation creation helpers.
-- `TransitionPerformer` ！ concrete performer implementing common transitions (`TransitionOn` values such as `FadeTo`, `TranslateYFrom`, `ScaleXTo`, `RotateTo`, etc.).
-- Enums: `TransitionEvent`, `TransitionOn`, `EasingFunction` ！ configure when and how transitions run.
-
-## When to use
-
-- Create appearance animations on `Loaded`.
-- Provide hover/interaction feedback on `MouseEnter` / `MouseLeave`.
-- Respond to view-model changes on `DataContextChanged`.
-- Combine multiple performers into stages and reuse across elements.
-
-## Quick programmatic example
-
-## XAML example
-
-`PerformanceStages` and `PerformanceStage` are `Freezable`-based and can be declared in XAML. To attach resources to an element at runtime, retrieve and merge them into `Performance.GetStages(element)`.
-
-``` XAMl
-<UserControl xmlns:perf="clr-namespace:Tryit.Wpf;assembly=Tryit.Wpf"> 
-	<UserControl.Resources> 
-		<perf:PerformanceStages x:Key="stages"> 
-			<perf:PerformanceStage StageEvent="Loaded" Play="True"> 
-				<perf:TransitionPerformer TransitionOn="FadeTo" Target="1" Duration="0:0:0.3" EasingFunction="Cubic" EasingMode="EaseOut" /> 
-			</perf:PerformanceStage>
-			<perf:PerformanceStage StageEvent="MouseEnter" Play="True"> 
-				<perf:TransitionPerformer TransitionOn="TranslateYFrom" Target="-20" Duration="0:0:0.2" /> 
-			</perf:PerformanceStage> 
-		</perf:PerformanceStages> 
-	</UserControl.Resources> 
-</UserControl>
-```
-
-## Common scenarios and usage tips
-
-- `Loaded` ！ appearance/fade/scale animations.
-- `MouseEnter` / `MouseLeave` ！ interactive translate/scale feedback.
-- `DataContextChanged` ！ animate when view-model swaps.
-- `Play` flag ！ enable or disable a stage without removing it.
-
-Implementation notes:
-- `PerformanceStages` ensures a `TransformGroup` and adds standard transforms (Translate, Scale, Rotate, Skew) on `Loaded`. This simplifies `TransitionPerformer` usage ！ it finds transform indices automatically.
-- If an animation doesn't run, verify:
-  - The stage was initialized (element `Loaded` fired).
-  - `StageEvent` matches the runtime event.
-  - Generated `PropertyPath` corresponds to the element's transform structure.
-- All performer configuration properties are dependency properties ！ bindable and stylable.
-
-## Troubleshooting
-
-- No storyboard created: ensure `Performance.GetStages(element)` was called or XAML stages were attached.
-- Incorrect property path: inspect element's `RenderTransform` and confirm `TransformGroup` order; `TransitionPerformer` tries to locate required transforms but custom templates may change expectations.
-- Opacity fade uses `OpacityMask` Color alpha; ensure element supports an `OpacityMask` or the performer will set one when needed.
-
-## Where to look in source
-
-- `Tryit.Wpf/Performance/Performance.cs` ！ attached helpers and `PerformanceStages`.
-- `Tryit.Wpf/Performance/PerformanceStage.cs` ！ stage lifecycle and storyboard assembly.
-- `Tryit.Wpf/Performance/Performer.cs` ！ base performer implementation and helpers.
-- `Tryit.Wpf/Performance/TransitionPerformer.cs` ！ concrete transitions and `TransitionOn` enum.
-
-
-## Examples
-
-### MVVM ViewModel with Commands
-
-```csharp
-public class MainViewModel : INotifyPropertyChanged
+    // Use the buffer; its length is rounded up to a power of two.
+}
+finally
 {
-    public IBindingCommand SaveCommand { get; }
-    public IBindingCommandAsync LoadCommand { get; }
-    
-    public MainViewModel()
-    {
-        SaveCommand = new BindingCommand(Save, () => CanSave);
-        LoadCommand = new BindingCommandAsync(LoadAsync, () => !IsLoading);
-    }
-    
-    private void Save() { /* ... */ }
-    private async Task LoadAsync() { /* ... */ }
+    arrays.Return(buffer);
 }
 ```
 
-### Event-Driven Architecture
+### Command queues and notifications
 
-```csharp
-public class OrderService
-{
-    private readonly IEventManager _eventManager;
-    
-    public OrderService(IEventManager eventManager)
-    {
-        _eventManager = eventManager;
-    }
-    
-    public async Task PlaceOrderAsync(Order order)
-    {
-        await ProcessOrderAsync(order);
-        
-        // Notify other parts of the application
-        _eventManager.GetEvent<OrderPlacedEvent>()
-            .Publish(new OrderPlacedEvent(order));
-    }
-}
+`CommandQueue<T>` and `AsyncCommandQueue<T>` schedule command items as one-shot FIFO work or persistent round-robin work (`CommandType.Once` / `Continuous`). `SyncNotify<T>` provides a producer-consumer queue with asynchronous waits; on frameworks supporting `IAsyncEnumerable`, `GenerateEnumerableAsync()` exposes notified items as an async stream. That async-enumerable extension is not available on .NET Standard 2.0.
 
-public class NotificationHandler
-{
-    public NotificationHandler(IEventManager eventManager)
-    {
-        eventManager.GetEvent<OrderPlacedEvent>()
-            .Subscribe(OnOrderPlaced, EventThreadPolicy.Current);
-    }
-    
-    private void OnOrderPlaced(OrderPlacedEvent e)
-    {
-        ShowNotification($"Order {e.Order.Id} placed successfully");
-    }
-}
-```
+### Additional utilities
 
-### Debounced Search
-
-```csharp
-public class SearchViewModel
-{
-    private IDeferredToken? _searchToken;
-    
-    public string SearchText
-    {
-        get => _searchText;
-        set
-        {
-            _searchText = value;
-            DebouncedSearch();
-        }
-    }
-    
-    private void DebouncedSearch()
-    {
-        _searchToken?.Restart();
-        _searchToken ??= Defer.Deferred(300)
-            .Invoke(async () => await SearchAsync(_searchText), 
-                    invokeInCurrentThread: true);
-    }
-}
-```
+The library also includes semaphore-based `Awaiter` helpers for guarded asynchronous work, `Folder` path composition and file-system operations, argument-validation helpers in `Thrower`, and collection, task, string, date/time, and numeric extensions. Check the API reference for overload-specific behavior; for example, `WhereIf` conditionally filters a sequence and `Paginate` selects a page.
 
 ---
 
 ## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
+Contributions are welcome. Please submit changes through a pull request and include tests for behavioral changes.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
 
 ## Author
 
