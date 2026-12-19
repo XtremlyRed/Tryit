@@ -118,7 +118,7 @@ public static class TypeConverterExtensions
         /// <typeparam name="TTo">The desired target type.</typeparam>
         /// <returns>The value converted to the target type using the current culture.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TTo To<TTo>()
+        public TTo ConvertTo<TTo>()
         {
             return ConvertTyped<TFrom, TTo>(value, CultureInfo.CurrentCulture);
         }
@@ -128,7 +128,7 @@ public static class TypeConverterExtensions
         /// <param name="culture">The conversion culture, or null to use the current culture.</param>
         /// <returns>The value converted to the target type.</returns>
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public TTo To<TTo>(CultureInfo? culture)
+        public TTo ConvertTo<TTo>(CultureInfo? culture)
         {
             return ConvertTyped<TFrom, TTo>(value, culture);
         }
