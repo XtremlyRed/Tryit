@@ -291,7 +291,7 @@ public class ComprehensiveCoreTests
     [TestMethod]
     public void PerceivableCollector_AddAndClearRaiseCountNotifications()
     {
-        PerceivableChangedCollector<int> collector = new();
+        PerceivableChangedCollection<int> collector = new();
         List<string?> names = new();
         collector.PerceivedChanged += names.Add;
 
@@ -305,7 +305,7 @@ public class ComprehensiveCoreTests
     public void PerceivableCollector_PropertyChangeRaisesPropertyNotification()
     {
         NotifyItem item = new();
-        PerceivableChangedCollector<NotifyItem> collector = new();
+        PerceivableChangedCollection<NotifyItem> collector = new(enablePropertyNotify: true);
         string? changedProperty = null;
         collector.PerceivedChanged += name => changedProperty = name;
 
@@ -319,7 +319,7 @@ public class ComprehensiveCoreTests
     public void PerceivableCollector_DisabledPropertyNotificationsAreIgnored()
     {
         NotifyItem item = new();
-        PerceivableChangedCollector<NotifyItem> collector = new() { EnablePropertyChangedNotify = false };
+        PerceivableChangedCollection<NotifyItem> collector = new(enablePropertyNotify: false);
         int notificationCount = 0;
         collector.PerceivedChanged += _ => notificationCount++;
 
@@ -334,7 +334,7 @@ public class ComprehensiveCoreTests
     public void PerceivableCollector_RemoveDetachesPropertyNotifications()
     {
         NotifyItem item = new();
-        PerceivableChangedCollector<NotifyItem> collector = new() { item };
+        PerceivableChangedCollection<NotifyItem> collector = new(enablePropertyNotify: true) { item };
         int notificationCount = 0;
         collector.PerceivedChanged += _ => notificationCount++;
 
