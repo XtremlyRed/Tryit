@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Resources;
 using Tryit;
 
+[assembly: LocationResources(typeof(TryitTest.Localization.Strings), "Test", "App")]
+[assembly: LocationResources(typeof(TryitTest.Localization.Strings), "Test")]
 [assembly: LocationResources(typeof(TryitTest.Localization.Strings))]
 
 namespace TryitTest.Localization;

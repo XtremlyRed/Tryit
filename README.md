@@ -61,6 +61,22 @@ Generate a strongly typed resource class for the neutral `.resx` (including its 
 
 The generator creates `LocationResources` and `LocationResourceItems` in the resource type's namespace. Each accessible static resource property (except `Culture` and `ResourceManager`) becomes a bindable property and an enum member with the same name. XML documentation on each resource property is copied to both generated members. The resource type must be an accessible, non-generic top-level type with an accessible static `Culture` getter and setter. Generated names must not conflict with resource property names; invalid input produces diagnostic `TRYIT002`.
 
+The optional `generatedNamespace` constructor argument selects a different namespace. A null, empty, or whitespace value uses the resource type's namespace. The optional `typeHeader` is prepended to both type names:
+
+```csharp
+[assembly: Tryit.LocationResources(typeof(MyApp.Properties.Resources), "MyApp.Localization", "App")]
+// Generates MyApp.Localization.AppLocationResources and AppLocationResourceItems.
+```
+
+The assembly may declare multiple `LocationResources` attributes, including for the same resource type. Choose distinct namespaces or prefixes so their generated types do not collide:
+
+```csharp
+[assembly: Tryit.LocationResources(typeof(MyApp.Properties.Resources), "MyApp.Localization", "App")]
+[assembly: Tryit.LocationResources(typeof(MyApp.Properties.Errors), "MyApp.Localization", "Error")]
+```
+
+A nonblank namespace must be a dot-separated C# namespace name (escape keyword segments with `@`); the prefix must produce valid C# type identifiers. Invalid names and conflicts in the target namespace, including between generated types, produce `TRYIT002`. When multiple attributes target the same resource class, their generated wrappers share its static culture; refreshing one wrapper only notifies that wrapper's subscribers.
+
 Bind to `LocationResources.Instance` and call `Refresh(culture)` on the UI thread to change the language and update bindings:
 
 ```csharp
