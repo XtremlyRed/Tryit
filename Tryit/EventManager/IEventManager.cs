@@ -23,6 +23,9 @@ public interface IEventManager
 /// <summary>
 /// Defines an interface for event subscription and publishing, allowing for event-driven communication.
 /// </summary>
+/// <remarks>Each publish uses a snapshot in reverse subscription order. Unsubscribing does not cancel callbacks
+/// already captured or queued. Inline exceptions stop dispatch and propagate to the publisher; posted or queued
+/// callbacks execute after publication and their exceptions are handled by their execution environment.</remarks>
 /// <typeparam name="TEvent">Represents the type of event data that can be handled by the event system.</typeparam>
 public interface IEvent<TEvent>
 {
@@ -61,6 +64,9 @@ public interface IEvent<TEvent>
 /// <summary>
 /// Defines an interface for handling asynchronous events with subscription and publishing capabilities.
 /// </summary>
+/// <remarks>Publishing awaits the snapshot of subscribers sequentially in reverse subscription order, including
+/// thread-pool and posted callbacks. The first exception or cancellation stops dispatch and propagates to the caller.
+/// Unsubscribing does not cancel callbacks already captured or queued.</remarks>
 /// <typeparam name="TEvent">Represents the type of data associated with the event being handled.</typeparam>
 public interface IAsyncEvent<TEvent>
 {
@@ -99,26 +105,17 @@ public interface IAsyncEvent<TEvent>
 }
 
 /// <summary>
-/// Defines policies for managing event threads, including tracking the current state, publishing threads, and creating
-/// new threads. These policies facilitate concurrent execution and content distribution.
+/// Specifies how event callbacks are dispatched.
 /// </summary>
 public enum EventThreadPolicy
 {
-    /// <summary>
-    /// Represents the current state or value in a given context. It is often used to track the present condition or
-    /// status.
-    /// </summary>
+    /// <summary>Posts to the synchronization context captured at subscription, or invokes inline if none was captured.</summary>
     Current,
 
-    /// <summary>
-    /// Handles the publishing of threads in a system. It manages the creation and distribution of thread-related
-    /// content.
-    /// </summary>
+    /// <summary>Invokes inline on the publishing execution path without switching contexts.</summary>
     PublishThread,
 
-    /// <summary>
-    /// Creates a new thread for concurrent execution. This allows for parallel processing of tasks.
-    /// </summary>
+    /// <summary>Queues the callback to the thread pool; it does not guarantee a newly created thread.</summary>
     NewThread,
 }
 

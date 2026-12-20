@@ -122,10 +122,14 @@ await asyncEvent.PublishAsync(new DataChangedEvent());
 subscription.Unsubscribe();
 ```
 
-**Thread Policies:**
-- `EventThreadPolicy.Current` - Execute on the subscriber's original thread
-- `EventThreadPolicy.PublishThread` - Execute on the publisher's thread
-- `EventThreadPolicy.NewThread` - Execute on a new thread pool thread
+**Dispatch and lifetime:**
+
+- `Current` posts to the `SynchronizationContext` captured at subscription time; if none was captured, it invokes inline. A context does not necessarily represent a particular thread.
+- `PublishThread` invokes inline on the publishing execution path. For asynchronous publication, later callbacks may run on a different thread after an await when there is no synchronization context.
+- `NewThread` queues to the thread pool; it does not create a dedicated thread. Synchronous `Publish` returns without waiting for posted or queued callbacks. Their exceptions are handled by their execution environment, not by the publisher.
+- `PublishAsync` awaits every callback sequentially, including callbacks posted to a context or queued to the thread pool. The first failure or cancellation stops dispatch and propagates to the caller. Await it rather than synchronously blocking a context needed by a subscriber.
+- Each publication snapshots the matching channel's subscriptions and dispatches in reverse subscription order. Unsubscribing prevents inclusion in future snapshots but does not cancel callbacks already captured or queued. Inline synchronous exceptions stop dispatch and propagate to the publisher.
+- Dispose or unsubscribe each token when no longer needed; callbacks are strongly referenced while subscribed. The default channel is separate from all named channels.
 
 ### Context
 

@@ -78,6 +78,27 @@ public class SynchronizationContextExtensionsTests
         await task;
     }
 
+    private sealed class QueuedContext : SynchronizationContext
+    {
+        private readonly Queue<(SendOrPostCallback Callback, object? State)> queue = new();
+
+        public override void Post(SendOrPostCallback callback, object? state) => queue.Enqueue((callback, state));
+
+        public void RunOne()
+        {
+            var (callback, state) = queue.Dequeue();
+            callback(state);
+        }
+    }
+
+    private sealed class ThrowingContext : SynchronizationContext
+    {
+        public override void Post(SendOrPostCallback callback, object? state) => throw new InvalidOperationException("post failed");
+    }
+
+    [ThreadStatic]
+    private static bool inPostedCallback;
+
     [TestMethod]
     public void Post_Action_ShouldExecuteOnContextThread()
     {
@@ -479,5 +500,97 @@ public class SynchronizationContextExtensionsTests
         );
 
         Assert.AreEqual("D", ex.Message);
+    }
+
+    [TestMethod]
+    public void Post_WhenDelegateThrows_PropagatesOnTheContext()
+    {
+        var context = new QueuedContext();
+        context.Post(1, 2, (int first, int second) => throw new InvalidOperationException($"{first + second}"));
+
+        var exception = Assert.ThrowsException<InvalidOperationException>(context.RunOne);
+        Assert.AreEqual("3", exception.Message);
+    }
+
+    [TestMethod]
+    public async Task PostAsync_CompletionDoesNotRunContinuationInlineOnContext()
+    {
+        var context = new QueuedContext();
+        var operation = context.PostAsync(() => { }).AsTask();
+        var continuation = operation.ContinueWith(_ => inPostedCallback,
+            CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
+
+        inPostedCallback = true;
+        try
+        {
+            context.RunOne();
+        }
+        finally
+        {
+            inPostedCallback = false;
+        }
+
+        Assert.IsFalse(await continuation.WaitAsync(TimeSpan.FromSeconds(5)));
+        await operation.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [TestMethod]
+    public async Task PostAsync_DelegateRetainsContextAcrossAwait()
+    {
+        var context = new QueuedContext();
+        SynchronizationContext? before = null;
+        SynchronizationContext? after = null;
+        var operation = context.PostAsync(async () =>
+        {
+            before = SynchronizationContext.Current;
+            await Task.Yield();
+            after = SynchronizationContext.Current;
+        }).AsTask();
+
+        var original = SynchronizationContext.Current;
+        try
+        {
+            SynchronizationContext.SetSynchronizationContext(context);
+            context.RunOne();
+            Assert.IsFalse(operation.IsCompleted);
+            context.RunOne();
+        }
+        finally
+        {
+            SynchronizationContext.SetSynchronizationContext(original);
+        }
+
+        await operation.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.AreSame(context, before);
+        Assert.AreSame(context, after);
+    }
+
+    [TestMethod]
+    public async Task PostAsync_WhenPostingFails_PropagatesFailure()
+    {
+        var context = new ThrowingContext();
+        var exception = await Assert.ThrowsExceptionAsync<InvalidOperationException>(async () => await context.PostAsync(() => { }));
+        Assert.AreEqual("post failed", exception.Message);
+    }
+
+    [TestMethod]
+    public async Task PostAsync_CanceledDelegate_ProducesCanceledOperation()
+    {
+        var context = new QueuedContext();
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        var operation = context.PostAsync(() => Task.FromCanceled(cancellation.Token)).AsTask();
+
+        context.RunOne();
+        try
+        {
+            await operation.WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Fail("Expected cancellation.");
+        }
+        catch (OperationCanceledException exception)
+        {
+            Assert.IsTrue(operation.IsCanceled);
+            Assert.AreEqual(cancellation.Token, exception.CancellationToken);
+        }
     }
 }
