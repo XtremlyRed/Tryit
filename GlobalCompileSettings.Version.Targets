@@ -1,7 +1,7 @@
 <Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
-    <PackageVersion>3.2</PackageVersion>
-    <AssemblyVersion>3.2</AssemblyVersion>
+    <PackageVersion>3.5</PackageVersion>
+    <AssemblyVersion>3.5</AssemblyVersion>
     <LangVersion>14.0</LangVersion>
   </PropertyGroup>
 

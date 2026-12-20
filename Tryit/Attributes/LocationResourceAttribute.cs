@@ -1,17 +1,17 @@
-﻿namespace Tryit;
+﻿namespace Tryit.Wpf;
 
 /// <summary>
 /// Selects a strongly typed resource class for generating bindable localization resources.
 /// </summary>
 /// <remarks>
 /// Apply this attribute to the consuming assembly for each resource class. The generator creates a bindable
-/// resource class and an enum containing one member for each accessible resource property. Each generated
-/// type must have a distinct name within its namespace; use a different namespace or type prefix when needed.
+/// resource class and an enum containing one member for each accessible resource property. Each generated type
+/// must have a distinct name within its namespace; use a different namespace or type prefix when needed.
 /// The resource class must expose an accessible static <see cref="System.Globalization.CultureInfo"/>
 /// property named <c>Culture</c> with a getter and setter.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Assembly, AllowMultiple = true)]
-public class LocationResourcesAttribute : Attribute
+public class LocationResourceAttribute : Attribute
 {
     /// <summary>Initializes the resource type and optional generated type names.</summary>
     /// <param name="resourceType">The accessible, non-generic, top-level strongly typed resource class.</param>
@@ -21,10 +21,10 @@ public class LocationResourcesAttribute : Attribute
     /// A nonblank value must be a valid dot-separated C# namespace name.
     /// </param>
     /// <param name="typeHeader">
-    /// An optional prefix prepended to both generated type names, <c>LocationResources</c> and
-    /// <c>LocationResourceItems</c>. The resulting names must be valid C# identifiers.
+    /// An optional prefix prepended to the generated type names, <c>LocationResource</c> and
+    /// <c>LocationResourceKeys</c>. The resulting names must be valid C# identifiers.
     /// </param>
-    public LocationResourcesAttribute(Type resourceType, string? generatedNamespace = null, string? typeHeader = null)
+    public LocationResourceAttribute(Type resourceType, string? generatedNamespace = null, string? typeHeader = null)
     {
         ResourceType = resourceType;
         GeneratedNamespace = generatedNamespace;

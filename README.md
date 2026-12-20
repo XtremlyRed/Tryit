@@ -56,34 +56,34 @@ The explicit attribute constructor accepts a command property name and an option
 Generate a strongly typed resource class for the neutral `.resx` (including its designer file), then add an assembly attribute in the consuming project:
 
 ```csharp
-[assembly: Tryit.LocationResources(typeof(MyApp.Properties.Resources))]
+[assembly: Tryit.Wpf.LocationResource(typeof(MyApp.Properties.Resources))]
 ```
 
-The generator creates `LocationResources` and `LocationResourceItems` in the resource type's namespace. Each accessible static resource property (except `Culture` and `ResourceManager`) becomes a bindable property and an enum member with the same name. XML documentation on each resource property is copied to both generated members. The resource type must be an accessible, non-generic top-level type with an accessible static `Culture` getter and setter. Generated names must not conflict with resource property names; invalid input produces diagnostic `TRYIT002`.
+The generator creates `LocationResource` and `LocationResourceKeys` in the resource type's namespace. Each accessible static resource property (except `Culture` and `ResourceManager`) becomes a bindable property and an enum member with the same name. XML documentation on each resource property is copied to both generated members. The resource type must be an accessible, non-generic top-level type with an accessible static `Culture` getter and setter. Generated names must not conflict with resource property names; invalid input produces diagnostic `TRYIT002`.
 
 The optional `generatedNamespace` constructor argument selects a different namespace. A null, empty, or whitespace value uses the resource type's namespace. The optional `typeHeader` is prepended to both type names:
 
 ```csharp
-[assembly: Tryit.LocationResources(typeof(MyApp.Properties.Resources), "MyApp.Localization", "App")]
-// Generates MyApp.Localization.AppLocationResources and AppLocationResourceItems.
+[assembly: Tryit.Wpf.LocationResource(typeof(MyApp.Properties.Resources), "MyApp.Localization", "App")]
+// Generates MyApp.Localization.AppLocationResource and AppLocationResourceKeys.
 ```
 
-The assembly may declare multiple `LocationResources` attributes, including for the same resource type. Choose distinct namespaces or prefixes so their generated types do not collide:
+The assembly may declare multiple `LocationResource` attributes, including for the same resource type. Choose distinct namespaces or prefixes so their generated types do not collide:
 
 ```csharp
-[assembly: Tryit.LocationResources(typeof(MyApp.Properties.Resources), "MyApp.Localization", "App")]
-[assembly: Tryit.LocationResources(typeof(MyApp.Properties.Errors), "MyApp.Localization", "Error")]
+[assembly: Tryit.Wpf.LocationResource(typeof(MyApp.Properties.Resources), "MyApp.Localization", "App")]
+[assembly: Tryit.Wpf.LocationResource(typeof(MyApp.Properties.Errors), "MyApp.Localization", "Error")]
 ```
 
 A nonblank namespace must be a dot-separated C# namespace name (escape keyword segments with `@`); the prefix must produce valid C# type identifiers. Invalid names and conflicts in the target namespace, including between generated types, produce `TRYIT002`. When multiple attributes target the same resource class, their generated wrappers share its static culture; refreshing one wrapper only notifies that wrapper's subscribers.
 
-Bind to `LocationResources.Instance` and call `Refresh(culture)` on the UI thread to change the language and update bindings:
+Bind to `LocationResource.Instance` and call `Refresh(culture)` on the UI thread to change the language and update bindings:
 
 ```csharp
-var strings = MyApp.Properties.LocationResources.Instance;
+var strings = MyApp.Properties.LocationResource.Instance;
 strings.Refresh(System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
 // Bind to strings.Greeting or retrieve it by enum:
-string? greeting = MyApp.Properties.LocationResources.GetString(MyApp.Properties.LocationResourceItems.Greeting);
+string? greeting = MyApp.Properties.LocationResource.GetString(MyApp.Properties.LocationResourceKeys.Greeting);
 ```
 
 `GetString` uses the same resource culture and fallback as the generated property. For standard `.resx` resources, a missing translation or localized resource file falls back through parent cultures to the neutral resource file. Keep the neutral `.resx` embedded and include every default value there. If a key is absent even from the neutral file, the resource property can return `null`; a missing neutral resource manifest is a configuration error. `GetString` also throws `ArgumentOutOfRangeException` for an invalid enum value and `InvalidOperationException` for a non-string resource (which remains available through its typed property).
