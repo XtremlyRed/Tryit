@@ -24,38 +24,6 @@ This README documents features implemented by the current `Tryit` project. WPF-o
 
 ## Commands and MVVM
 
-### Synchronous commands
-
-`BindingCommand` and `BindingCommand<TParameter>` implement `ICommand` and provide typed `CanExecute` and `Execute` methods. An optional predicate controls availability. Direct calls to `Execute` invoke the delegate directly; the `ICommand.Execute` adapter also tracks `IsExecuting`, raises `CanExecuteChanged`, and routes failures to the global exception callback.
-
-```csharp
-IBindingCommand save = new BindingCommand(
-    execute: Save,
-    canExecute: () => CanSave);
-
-IBindingCommand<int> select = new BindingCommand<int>(
-    execute: SelectItem,
-    canExecute: id => id > 0);
-
-save.Execute();
-select.Execute(42);
-```
-
-### Asynchronous commands
-
-`BindingCommandAsync` and `BindingCommandAsync<TParameter>` accept delegates returning the project task type (`ValueTask` on modern target frameworks and `Task` on .NET Standard 2.0). Use `ExecuteAsync` when the caller must await completion. The explicit `ICommand.Execute` adapter is `async void` by design, as required by `ICommand`.
-
-```csharp
-IBindingCommandAsync load = new BindingCommandAsync(
-    execute: LoadAsync,
-    canExecute: () => !IsLoading);
-
-IBindingCommandAsync<int> fetch = new BindingCommandAsync<int>(FetchAsync);
-
-await load.ExecuteAsync();
-await fetch.ExecuteAsync(42);
-```
-
 `IsExecuting` is the state exposed by the `ICommand` adapter; the direct typed execution methods call the supplied delegate without entering that adapter lifecycle. Use the same entry point consistently when observing command state. Configure a fallback exception handler with `BindingCommand.SetGlobalCommandExceptionCallback(...)` for exceptions passing through the `ICommand` adapter. Direct execution methods propagate exceptions to their caller.
 
 ### Source-generated commands
@@ -82,7 +50,29 @@ public partial class EditorViewModel
 ```
 
 The explicit attribute constructor accepts a command property name and an optional predicate method name. With `[BindingCommand]`, the generator derives the property name from the method name by removing a trailing `Async` and appending `Command` unless the name already ends with `Command`. Supported methods are non-static, non-generic instance methods returning `void`, `Task`, `ValueTask`, `Task<T>`, or `ValueTask<T>`, with zero or one by-value, non-ref-like parameter. `async void`, static/generic methods, and non-partial containing types are rejected with a generator diagnostic. A predicate must be an instance method in the same type, return `bool`, and accept the same parameter list. Async result values are discarded. Predicate changes do not automatically raise command notifications; call `RaiseCanExecuteChanged()` on the generated command when needed.
- 
+
+### Bindable localization resources
+
+Generate a strongly typed resource class for the neutral `.resx` (including its designer file), then add an assembly attribute in the consuming project:
+
+```csharp
+[assembly: Tryit.LocationResources(typeof(MyApp.Properties.Resources))]
+```
+
+The generator creates `LocationResources` and `LocationResourceItems` in the resource type's namespace. Each accessible static resource property (except `Culture` and `ResourceManager`) becomes a bindable property and an enum member with the same name. XML documentation on each resource property is copied to both generated members. The resource type must be an accessible, non-generic top-level type with an accessible static `Culture` getter and setter. Generated names must not conflict with resource property names; invalid input produces diagnostic `TRYIT002`.
+
+Bind to `LocationResources.Instance` and call `Refresh(culture)` on the UI thread to change the language and update bindings:
+
+```csharp
+var strings = MyApp.Properties.LocationResources.Instance;
+strings.Refresh(System.Globalization.CultureInfo.GetCultureInfo("fr-FR"));
+// Bind to strings.Greeting or retrieve it by enum:
+string? greeting = MyApp.Properties.LocationResources.GetString(MyApp.Properties.LocationResourceItems.Greeting);
+```
+
+`GetString` uses the same resource culture and fallback as the generated property. For standard `.resx` resources, a missing translation or localized resource file falls back through parent cultures to the neutral resource file. Keep the neutral `.resx` embedded and include every default value there. If a key is absent even from the neutral file, the resource property can return `null`; a missing neutral resource manifest is a configuration error. `GetString` also throws `ArgumentOutOfRangeException` for an invalid enum value and `InvalidOperationException` for a non-string resource (which remains available through its typed property).
+
+The `Culture` property is read-only. `Refresh(culture)` sets the underlying resource class's static `Culture` property, affecting all its users. Passing `null` restores the resource manager's current-UI-culture behavior and normal fallback. Each refresh raises `PropertyChanged` synchronously on the calling thread for `Culture` and every generated resource property, even if the culture is unchanged. If the underlying `Culture` or `CurrentUICulture` is changed elsewhere, call `Instance.Refresh(Instance.Culture)` on the UI thread to notify bindings using the current resource culture.
 
 ## Core utilities
 

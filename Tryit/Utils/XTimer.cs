@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Diagnostics;
 
 namespace Tryit;
@@ -17,7 +16,7 @@ public static class XTimer
     /// A static field that stores the frequency rato value.
     /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    internal static double FrequencyRato = ((double)TimeSpan.TicksPerSecond / Stopwatch.Frequency / TimeSpan.TicksPerMillisecond);
+    internal static double FrequencyRato = (double)TimeSpan.TicksPerSecond / Stopwatch.Frequency / TimeSpan.TicksPerMillisecond;
 
     /// <summary>
     /// A static field that stores the global_stop_watch value.
@@ -29,7 +28,7 @@ public static class XTimer
     /// A static field that stores the time anchor maps value.
     /// </summary>
     [DebuggerBrowsable(DebuggerBrowsableState.Never)]
-    internal static readonly ConcurrentDictionary<string, TimeAnchor> timeAnchorMaps = new();
+    internal static readonly Dictionary<string, TimeAnchor> timeAnchorMaps = [];
 
     /// <summary>
     /// A static field that stores the lock flag value.
@@ -78,13 +77,7 @@ public static class XTimer
                 spinWait.SpinOnce();
             }
 
-            if (timeAnchorMaps.ContainsKey(timeAnchorToken))
-            {
-                throw new InvalidOperationException($"Time anchor with token '{timeAnchorToken}' already exists.");
-                // This check is necessary to prevent overwriting an existing time anchor, which could lead to unexpected behavior when retrieving anchors by token.
-            }
-
-            return (timeAnchorMaps[timeAnchorToken] = timeAnchor ?? new TimeAnchor());
+            return timeAnchorMaps.ContainsKey(timeAnchorToken) ? throw new InvalidOperationException($"Time anchor with token '{timeAnchorToken}' already exists.") : (timeAnchorMaps[timeAnchorToken] = timeAnchor ?? new TimeAnchor());
         }
         finally
         {
@@ -114,11 +107,14 @@ public static class XTimer
                 spinWait.SpinOnce();
             }
 
-            if (timeAnchorMaps.TryRemove(timeAnchorToken, out TimeAnchor timeAnchor) == false)
+            if (timeAnchorMaps.TryGetValue(timeAnchorToken, out TimeAnchor timeAnchor) == false)
             {
                 throw new InvalidOperationException($"Time anchor with token '{timeAnchorToken}' does not exist.");
                 // This check is necessary to ensure that the method behaves predictably when attempting to retrieve a time anchor that has not been set or has already been retrieved and removed.
             }
+
+            timeAnchorMaps.Remove(timeAnchorToken);
+
             return timeAnchor;
         }
         finally
